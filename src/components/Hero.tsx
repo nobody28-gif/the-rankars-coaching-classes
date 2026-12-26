@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { COACHING_CONFIG, buildWhatsAppUrl } from '../config/coachingConfig'
+import { trackCallClick, trackWhatsAppClick } from '../utils/trackEvent'
 
 const TRUST_BADGES = [
   { icon: CalendarClock, label: '4 Days / Week' },
@@ -17,7 +18,12 @@ const TRUST_BADGES = [
   { icon: ClipboardCheck, label: 'Regular Tests' },
 ]
 
-export default function Hero() {
+interface HeroProps {
+  onOpenCallback: () => void
+  hasRequestedDemo: boolean
+}
+
+export default function Hero({ onOpenCallback, hasRequestedDemo }: HeroProps) {
   const demoWhatsAppHref = buildWhatsAppUrl(
     `Hello ${COACHING_CONFIG.name}, I would like to book a Free Demo Class for my child. Please share available batch timings.`
   )
@@ -27,13 +33,22 @@ export default function Hero() {
       id="top"
       className="relative bg-gradient-to-br from-[#1E3A8A] via-[#1E3A8A] to-[#2563EB] text-white overflow-hidden"
     >
-      {/* Subtle Decorative Glow */}
+      {/* Subtle Decorative Glow & Architectural Grid */}
       <div
-        className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-[#F59E0B]/15 blur-3xl pointer-events-none"
+        className="absolute inset-0 opacity-[0.07] pointer-events-none"
+        style={{
+          backgroundImage:
+            'radial-gradient(#ffffff 1px, transparent 1px)',
+          backgroundSize: '24px 24px',
+        }}
         aria-hidden="true"
       />
       <div
-        className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-sky-300/15 blur-3xl pointer-events-none"
+        className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#F59E0B]/20 blur-3xl pointer-events-none"
+        aria-hidden="true"
+      />
+      <div
+        className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-sky-300/20 blur-3xl pointer-events-none"
         aria-hidden="true"
       />
 
@@ -72,6 +87,7 @@ export default function Hero() {
                 href={demoWhatsAppHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackWhatsAppClick('hero_demo_cta')}
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#F59E0B] text-slate-950 text-sm font-bold hover:bg-amber-400 transition-colors shadow-md"
               >
                 <MessageCircle className="w-4 h-4" aria-hidden="true" />
@@ -131,7 +147,7 @@ export default function Hero() {
               </div>
 
               <div className="space-y-3 text-sm text-slate-700">
-                <div className="p-3 rounded-xl bg-[#F0F9FF] border border-blue-100">
+                <div className="p-3.5 rounded-xl bg-[#F0F9FF] border border-blue-100">
                   <p className="font-bold text-[#1E3A8A]">
                     Classes 1st to 7th — All Subjects
                   </p>
@@ -140,7 +156,7 @@ export default function Hero() {
                   </p>
                 </div>
 
-                <div className="p-3 rounded-xl bg-[#F0F9FF] border border-blue-100">
+                <div className="p-3.5 rounded-xl bg-[#F0F9FF] border border-blue-100">
                   <p className="font-bold text-[#1E3A8A]">
                     Classes 8th to 10th — Science &amp; Maths
                   </p>
@@ -150,20 +166,50 @@ export default function Hero() {
                 </div>
               </div>
 
+              {/* Quick Stats Strip */}
+              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center">
+                <div className="p-2 rounded-lg bg-slate-50">
+                  <p className="font-display text-base font-extrabold text-[#1E3A8A]">
+                    4 Boards
+                  </p>
+                  <p className="text-[10px] text-slate-500 font-semibold">
+                    CBSE/ICSE/ISC/WB
+                  </p>
+                </div>
+                <div className="p-2 rounded-lg bg-slate-50">
+                  <p className="font-display text-base font-extrabold text-[#1E3A8A]">
+                    160+
+                  </p>
+                  <p className="text-[10px] text-slate-500 font-semibold">
+                    Demo Q&amp;A PDFs
+                  </p>
+                </div>
+                <div className="p-2 rounded-lg bg-slate-50">
+                  <p className="font-display text-base font-extrabold text-[#1E3A8A]">
+                    4 Days
+                  </p>
+                  <p className="text-[10px] text-slate-500 font-semibold">
+                    Weekly Classes
+                  </p>
+                </div>
+              </div>
+
               <div className="pt-1 flex flex-col sm:flex-row gap-2.5">
                 <a
                   href={COACHING_CONFIG.telHref}
+                  onClick={() => trackCallClick('hero_call_cta')}
                   className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#1E3A8A] text-white text-xs sm:text-sm font-bold hover:bg-[#2563EB] transition-colors"
                 >
                   <PhoneCall className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
                   <span>Call {COACHING_CONFIG.phoneDisplay}</span>
                 </a>
-                <a
-                  href="#contact"
-                  className="flex-1 inline-flex items-center justify-center py-3 px-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold hover:bg-amber-100 transition-colors"
+                <button
+                  type="button"
+                  onClick={onOpenCallback}
+                  className="flex-1 inline-flex items-center justify-center py-3 px-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold hover:bg-amber-100 transition-colors cursor-pointer"
                 >
-                  Book Online →
-                </a>
+                  {hasRequestedDemo ? 'Message Sent ✓' : 'Quick Callback →'}
+                </button>
               </div>
             </div>
           </motion.div>

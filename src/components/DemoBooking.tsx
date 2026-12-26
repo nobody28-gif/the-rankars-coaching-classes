@@ -9,6 +9,7 @@ import {
   PhoneCall,
 } from 'lucide-react'
 import { COACHING_CONFIG, buildWhatsAppUrl } from '../config/coachingConfig'
+import { trackCallClick, trackDemoSubmit, trackWhatsAppClick } from '../utils/trackEvent'
 
 const CLASS_OPTIONS = [
   'Class 1st',
@@ -88,6 +89,8 @@ export default function DemoBooking() {
     triggerToast(
       `Demo request ready for ${trimmedName} (${studentClass}) — opening WhatsApp`
     )
+    trackDemoSubmit(studentClass, board)
+    trackWhatsAppClick('demo_booking_form')
 
     window.open(
       buildWhatsAppUrl(formattedMessage),
@@ -293,6 +296,7 @@ export default function DemoBooking() {
 
               <a
                 href={COACHING_CONFIG.telHref}
+                onClick={() => trackCallClick('demo_section_call')}
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F59E0B] text-slate-950 text-sm font-bold hover:bg-amber-400 transition-colors shrink-0 shadow-sm"
               >
                 <PhoneCall className="w-4 h-4" aria-hidden="true" />
@@ -337,7 +341,7 @@ export default function DemoBooking() {
             {/* Interactive Google Maps Placeholder */}
             <div className="rounded-2xl overflow-hidden border border-blue-900/12 bg-slate-100 h-56 shadow-sm">
               <iframe
-                title="The Rankers Coaching Classes Location Map"
+                title="The Rankars Coaching Classes Location Map"
                 src={COACHING_CONFIG.googleMapEmbedUrl}
                 className="w-full h-full border-0"
                 loading="lazy"

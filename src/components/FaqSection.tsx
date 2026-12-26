@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronDown, MessageCircle } from 'lucide-react'
 import { COACHING_CONFIG, buildWhatsAppUrl } from '../config/coachingConfig'
+import { trackWhatsAppClick } from '../utils/trackEvent'
 
 const FAQ_ITEMS = [
   {
@@ -131,6 +132,7 @@ export default function FaqSection() {
             href={feeWhatsAppHref}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackWhatsAppClick('faq_whatsapp')}
             className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#1E3A8A] hover:text-[#2563EB] transition-colors"
           >
             <MessageCircle className="w-4 h-4 text-emerald-600" aria-hidden="true" />

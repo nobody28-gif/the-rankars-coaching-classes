@@ -1,5 +1,6 @@
 import { MessageCircle, PhoneCall } from 'lucide-react'
 import { COACHING_CONFIG, buildWhatsAppUrl } from '../config/coachingConfig'
+import { trackCallClick, trackWhatsAppClick } from '../utils/trackEvent'
 
 export default function MobileActionBar() {
   const whatsAppHref = buildWhatsAppUrl(
@@ -14,6 +15,7 @@ export default function MobileActionBar() {
       <div className="grid grid-cols-2 gap-2.5">
         <a
           href={COACHING_CONFIG.telHref}
+          onClick={() => trackCallClick('mobile_bar_call')}
           className="inline-flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-[#1E3A8A] text-white text-xs font-bold active:scale-[0.98] transition-transform"
         >
           <PhoneCall className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
@@ -24,6 +26,7 @@ export default function MobileActionBar() {
           href={whatsAppHref}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => trackWhatsAppClick('mobile_bar_whatsapp')}
           className="inline-flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold active:scale-[0.98] transition-transform"
         >
           <MessageCircle className="w-4 h-4" aria-hidden="true" />

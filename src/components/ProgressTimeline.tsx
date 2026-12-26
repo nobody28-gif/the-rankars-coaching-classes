@@ -78,7 +78,7 @@ export default function ProgressTimeline() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.2 }}
                   transition={{ duration: 0.4, delay: idx * 0.08 }}
-                  className="relative bg-white border border-blue-900/12 rounded-2xl p-6 shadow-sm flex flex-col items-start md:items-center md:text-center"
+                  className="relative bg-white border border-blue-900/12 rounded-2xl p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-[#2563EB]/35 transition-all flex flex-col items-start md:items-center md:text-center"
                 >
                   {/* Step Circle */}
                   <div className="relative z-10 flex items-center gap-3 md:flex-col md:gap-2 mb-4">

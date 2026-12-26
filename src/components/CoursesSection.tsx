@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { BookOpen, CheckCircle2, ArrowRight } from 'lucide-react'
+import { BookOpen, CheckCircle2, ArrowRight, Users } from 'lucide-react'
 import { COURSE_PROGRAMS } from '../config/coachingConfig'
 
 export default function CoursesSection() {
@@ -8,17 +8,24 @@ export default function CoursesSection() {
       id="courses"
       className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24"
     >
-      <div className="max-w-2xl mb-10 sm:mb-12">
-        <p className="text-xs uppercase tracking-[0.18em] text-[#2563EB] font-bold mb-2">
-          Courses &amp; Programs
-        </p>
-        <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#1E3A8A] tracking-tight">
-          Structured Coaching for Every Stage
-        </h2>
-        <p className="text-sm sm:text-base text-slate-600 mt-2.5 leading-relaxed">
-          Dedicated programs tailored for primary, middle, and secondary school
-          students across all major boards.
-        </p>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10 sm:mb-12">
+        <div className="max-w-2xl">
+          <p className="text-xs uppercase tracking-[0.18em] text-[#2563EB] font-bold mb-2">
+            Courses &amp; Programs
+          </p>
+          <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#1E3A8A] tracking-tight">
+            Structured Coaching for Every Stage
+          </h2>
+          <p className="text-sm sm:text-base text-slate-600 mt-2.5 leading-relaxed">
+            Dedicated programs tailored for primary, middle, and secondary
+            school students across all major boards.
+          </p>
+        </div>
+
+        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs font-bold shrink-0">
+          <Users className="w-4 h-4 text-[#D97706] shrink-0" aria-hidden="true" />
+          <span>Limited Seats per Batch for Personal Attention</span>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
@@ -29,8 +36,14 @@ export default function CoursesSection() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.15 }}
             transition={{ duration: 0.45, delay: idx * 0.08 }}
-            className="bg-white border border-blue-900/12 rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-lg hover:border-[#2563EB]/35 transition-all flex flex-col justify-between"
+            className="relative overflow-hidden bg-white border border-blue-900/12 rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-[#2563EB]/40 transition-all flex flex-col justify-between"
           >
+            <div
+              className={`absolute top-0 left-0 right-0 h-1.5 ${
+                idx === 0 ? 'bg-[#2563EB]' : 'bg-[#F59E0B]'
+              }`}
+              aria-hidden="true"
+            />
             <div className="space-y-5">
               {/* Top Header */}
               <div className="flex items-start justify-between gap-4">
@@ -95,13 +108,21 @@ export default function CoursesSection() {
               </ul>
             </div>
 
-            <a
-              href="#contact"
-              className="mt-7 inline-flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-[#1E3A8A] text-white text-sm font-bold hover:bg-[#2563EB] transition-colors"
-            >
-              <span>Book Free Demo for {program.classes}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </a>
+            <div className="mt-7 flex flex-col sm:flex-row gap-2.5">
+              <a
+                href="#contact"
+                className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#1E3A8A] text-white text-xs sm:text-sm font-bold hover:bg-[#2563EB] transition-colors"
+              >
+                <span>Book Free Demo</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </a>
+              <a
+                href="#mock-papers"
+                className="inline-flex items-center justify-center py-3 px-4 rounded-xl bg-[#F0F9FF] border border-blue-900/15 text-[#1E3A8A] text-xs sm:text-sm font-bold hover:bg-blue-100 transition-colors"
+              >
+                Demo PDFs
+              </a>
+            </div>
           </motion.article>
         ))}
       </div>

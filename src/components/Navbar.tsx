@@ -1,26 +1,54 @@
 import { useState } from 'react'
-import { GraduationCap, Menu, Phone, X } from 'lucide-react'
+import { GraduationCap, Menu, Phone, Sparkles, X } from 'lucide-react'
 import { COACHING_CONFIG } from '../config/coachingConfig'
 
 const NAV_LINKS = [
   { label: 'Courses', href: '#courses' },
+  { label: 'Mock Papers', href: '#mock-papers' },
   { label: 'Features', href: '#features' },
   { label: 'Results', href: '#results' },
   { label: 'Contact', href: '#contact' },
 ]
 
-export default function Navbar() {
+interface NavbarProps {
+  onOpenCallback: () => void
+  hasRequestedDemo: boolean
+}
+
+export default function Navbar({
+  onOpenCallback,
+  hasRequestedDemo,
+}: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
     <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-blue-900/10 shadow-xs">
+      {/* Top Admissions Ribbon */}
+      <div className="bg-[#1E3A8A] text-sky-100 text-[11px] sm:text-xs py-1.5 px-4 border-b border-blue-800/60">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
+          <p className="flex items-center gap-1.5 truncate font-medium">
+            <Sparkles className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              Admissions Open • CBSE, ICSE, ISC &amp; WB • Free Demo Classes Available
+            </span>
+          </p>
+          <a
+            href={COACHING_CONFIG.telHref}
+            className="hidden sm:inline-flex items-center gap-1 text-[#F59E0B] font-bold hover:text-amber-300 transition-colors shrink-0"
+          >
+            <Phone className="w-3 h-3" aria-hidden="true" />
+            <span>{COACHING_CONFIG.phoneFull}</span>
+          </a>
+        </div>
+      </div>
+
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-3">
         {/* Brand */}
         <a
           href="#top"
-          className="flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-lg"
+          className="flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-lg group"
         >
-          <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#1E3A8A] text-[#F59E0B] flex items-center justify-center shrink-0 shadow-xs">
+          <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[#1E3A8A] to-[#2563EB] text-[#F59E0B] flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
             <GraduationCap className="w-5 h-5" aria-hidden="true" />
           </span>
           <div className="leading-tight min-w-0">
@@ -39,7 +67,7 @@ export default function Navbar() {
             <a
               key={link.href}
               href={link.href}
-              className="text-sm font-semibold text-slate-700 hover:text-[#1E3A8A] transition-colors"
+              className="relative py-1 text-sm font-semibold text-slate-700 hover:text-[#1E3A8A] transition-colors after:content-[''] after:absolute after:left-0 after:bottom-0 after:w-0 after:h-[2px] after:bg-[#F59E0B] hover:after:w-full after:transition-all after:duration-200"
             >
               {link.label}
             </a>
@@ -48,13 +76,16 @@ export default function Navbar() {
 
         {/* Primary CTA + Mobile Menu */}
         <div className="flex items-center gap-2">
-          <a
-            href="#contact"
-            className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2.5 rounded-xl bg-[#1E3A8A] text-white text-xs sm:text-sm font-semibold hover:bg-[#2563EB] transition-colors whitespace-nowrap shadow-xs"
+          <button
+            type="button"
+            onClick={onOpenCallback}
+            className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2.5 rounded-xl bg-[#1E3A8A] text-white text-xs sm:text-sm font-semibold hover:bg-[#2563EB] transition-all whitespace-nowrap shadow-sm hover:shadow-md cursor-pointer"
           >
             <Phone className="w-3.5 h-3.5 text-[#F59E0B]" aria-hidden="true" />
-            <span>Call / Book Demo</span>
-          </a>
+            <span>
+              {hasRequestedDemo ? 'Message Sent ✓' : 'Call / Book Demo'}
+            </span>
+          </button>
 
           <button
             type="button"
@@ -89,4 +120,3 @@ export default function Navbar() {
     </header>
   )
 }
-

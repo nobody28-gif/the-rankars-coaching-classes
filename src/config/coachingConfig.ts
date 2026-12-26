@@ -1,6 +1,6 @@
 export const COACHING_CONFIG = {
-  name: 'The Rankers Coaching Classes',
-  tagline: 'Build Rankers, Boost Minds',
+  name: 'The Rankars Coaching Classes',
+  tagline: 'Build Rankars, Boost Minds',
   boards: ['CBSE', 'ICSE', 'ISC', 'WB'],
   scheduleSummary:
     'Classes 4 Days a Week • Flexible Timing • Extra Classes During Exams',
@@ -10,7 +10,7 @@ export const COACHING_CONFIG = {
   whatsappNumber: '918820005297',
   whatsappBaseUrl: 'https://wa.me/918820005297',
   locationArea: '[Insert Locality/Area in West Bengal]',
-  email: '[admissions@therankerscoaching.in]',
+  email: '[admissions@therankarscoaching.in]',
   googleMapEmbedUrl:
     'https://maps.google.com/maps?q=West%20Bengal%2C%20India&t=&z=7&ie=UTF8&iwloc=&output=embed',
 }
