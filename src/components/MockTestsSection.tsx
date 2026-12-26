@@ -199,7 +199,7 @@ export default function MockTestsSection() {
                 </button>
 
                 <a
-                  href={`/mock-papers/${paper.pdfFileName}`}
+                  href={`${import.meta.env.BASE_URL}mock-papers/${paper.pdfFileName}`}
                   download={paper.pdfFileName}
                   aria-label={`Download ${paper.subject} Class ${paper.classNumber} ${paper.board} Demo PDF`}
                   title={`Download ${paper.subject} Demo PDF`}
@@ -478,7 +478,7 @@ export default function MockTestsSection() {
                   {previewPaper.board} Demo PDF
                 </span>
                 <a
-                  href={`/mock-papers/${previewPaper.pdfFileName}`}
+                  href={`${import.meta.env.BASE_URL}mock-papers/${previewPaper.pdfFileName}`}
                   download={previewPaper.pdfFileName}
                   aria-label={`Download ${previewPaper.subject} Class ${previewPaper.classNumber} ${previewPaper.board} Demo PDF`}
                   title={`Download ${previewPaper.subject} Demo PDF`}
