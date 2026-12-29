@@ -19,6 +19,7 @@ create table if not exists public.students (
   phone_number text not null,
   guardian_number text not null,
   can_message_teacher boolean not null default false,
+  deleted_at timestamptz null default null,
   password_updated_at timestamptz not null default now(),
   created_at timestamptz not null default now()
 );
@@ -58,7 +59,7 @@ create policy "Student can read ONLY own profile"
   on public.students
   for select
   to authenticated
-  using ( (select auth.uid()) = auth_user_id );
+  using ( (select auth.uid()) = auth_user_id and deleted_at is null );
 
 -- POLICIES: Exam Reports table
 create policy "Teacher has full access to exam_reports"
