@@ -15,6 +15,7 @@ import ResultsSection from './components/ResultsSection'
 import Resources from './components/Resources'
 import FaqSection from './components/FaqSection'
 import DemoBooking from './components/DemoBooking'
+import StudentPortal from './components/StudentPortal'
 import QuickCallbackModal from './components/QuickCallbackModal'
 import ScrollProgressBar from './components/ScrollProgressBar'
 import Footer from './components/Footer'
@@ -33,6 +34,7 @@ const PAGE_TITLES: Record<PageId, string> = {
   features: 'Why Choose Us & Progress Tracking',
   results: 'Student Results & Parent Reviews',
   resources: 'Free Parent Resources & FAQ',
+  'student-portal': 'Student Login & Exam Reports',
   contact: 'Book Free Demo & Center Location',
 }
 
@@ -129,6 +131,8 @@ export default function App() {
                   <FaqSection />
                 </>
               )}
+
+              {activePage === 'student-portal' && <StudentPortal />}
 
               {activePage === 'contact' && <DemoBooking />}
             </div>

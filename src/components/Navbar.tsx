@@ -7,6 +7,7 @@ const NAV_LINKS: { label: string; page: PageId }[] = [
   { label: 'Home', page: 'home' },
   { label: 'Courses', page: 'courses' },
   { label: 'Mock Papers', page: 'mock-papers' },
+  { label: 'Student Login', page: 'student-portal' },
   { label: 'Features', page: 'features' },
   { label: 'Results', page: 'results' },
   { label: 'FAQ', page: 'resources' },

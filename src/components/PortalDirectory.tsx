@@ -6,6 +6,7 @@ import {
   FileText,
   HelpCircle,
   Layers,
+  Lock,
   MapPin,
 } from 'lucide-react'
 import type { PageId } from '../utils/navigation'
@@ -62,6 +63,15 @@ const PORTAL_CARDS: {
     description:
       'Request free study planners & checklists on WhatsApp and read answers to common parent questions.',
     cta: 'Open Resources & FAQ',
+  },
+  {
+    page: 'student-portal',
+    icon: Lock,
+    badge: 'Private Login',
+    title: 'Student Marks & Report Portal',
+    description:
+      'Registered students log in with their fixed ID & password to view personal test marks & reports.',
+    cta: 'Open Student Login',
   },
   {
     page: 'contact',
@@ -146,3 +156,4 @@ export default function PortalDirectory({ onNavigate }: PortalDirectoryProps) {
     </section>
   )
 }
+

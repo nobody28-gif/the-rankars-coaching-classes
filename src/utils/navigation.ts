@@ -5,6 +5,7 @@ export type PageId =
   | 'features'
   | 'results'
   | 'resources'
+  | 'student-portal'
   | 'contact'
 
 const VALID_PAGES: PageId[] = [
@@ -14,6 +15,7 @@ const VALID_PAGES: PageId[] = [
   'features',
   'results',
   'resources',
+  'student-portal',
   'contact',
 ]
 

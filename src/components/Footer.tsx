@@ -99,6 +99,15 @@ export default function Footer({ onNavigate }: FooterProps) {
               <li>
                 <button
                   type="button"
+                  onClick={() => onNavigate('student-portal')}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  Student Login Portal
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
                   onClick={() => onNavigate('contact')}
                   className="hover:text-white transition-colors cursor-pointer"
                 >
