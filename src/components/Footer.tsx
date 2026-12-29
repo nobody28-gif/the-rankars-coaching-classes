@@ -2,8 +2,13 @@ import { useState, useEffect } from 'react'
 import { GraduationCap, Phone, ShieldCheck, X } from 'lucide-react'
 import { COACHING_CONFIG } from '../config/coachingConfig'
 import { trackCallClick } from '../utils/trackEvent'
+import type { PageId } from '../utils/navigation'
 
-export default function Footer() {
+interface FooterProps {
+  onNavigate: (page: PageId) => void
+}
+
+export default function Footer({ onNavigate }: FooterProps) {
   const [privacyOpen, setPrivacyOpen] = useState(false)
 
   useEffect(() => {
@@ -47,29 +52,58 @@ export default function Footer() {
             </p>
             <ul className="space-y-1.5 text-xs sm:text-sm">
               <li>
-                <a href="#courses" className="hover:text-white transition-colors">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('courses')}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
                   Courses &amp; Programs
-                </a>
+                </button>
               </li>
               <li>
-                <a href="#mock-papers" className="hover:text-white transition-colors">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('mock-papers')}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
                   Demo Mock Papers
-                </a>
+                </button>
               </li>
               <li>
-                <a href="#features" className="hover:text-white transition-colors">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('features')}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
                   Why Choose Us
-                </a>
+                </button>
               </li>
               <li>
-                <a href="#results" className="hover:text-white transition-colors">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('results')}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
                   Student Results
-                </a>
+                </button>
               </li>
               <li>
-                <a href="#contact" className="hover:text-white transition-colors">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('resources')}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  Resources &amp; FAQ
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('contact')}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
                   Book Free Demo
-                </a>
+                </button>
               </li>
             </ul>
           </div>
@@ -107,9 +141,13 @@ export default function Footer() {
             >
               Privacy Notice
             </button>
-            <a href="#top" className="hover:text-white transition-colors">
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="hover:text-white transition-colors cursor-pointer"
+            >
               Back to Top ↑
-            </a>
+            </button>
           </div>
         </div>
       </div>

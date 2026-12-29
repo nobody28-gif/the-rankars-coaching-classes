@@ -1,8 +1,13 @@
 import { motion } from 'framer-motion'
 import { BookOpen, CheckCircle2, ArrowRight, Users } from 'lucide-react'
 import { COURSE_PROGRAMS } from '../config/coachingConfig'
+import type { PageId } from '../utils/navigation'
 
-export default function CoursesSection() {
+interface CoursesSectionProps {
+  onNavigate: (page: PageId) => void
+}
+
+export default function CoursesSection({ onNavigate }: CoursesSectionProps) {
   return (
     <section
       id="courses"
@@ -109,19 +114,21 @@ export default function CoursesSection() {
             </div>
 
             <div className="mt-7 flex flex-col sm:flex-row gap-2.5">
-              <a
-                href="#contact"
-                className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#1E3A8A] text-white text-xs sm:text-sm font-bold hover:bg-[#2563EB] transition-colors"
+              <button
+                type="button"
+                onClick={() => onNavigate('contact')}
+                className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#1E3A8A] text-white text-xs sm:text-sm font-bold hover:bg-[#2563EB] transition-colors cursor-pointer"
               >
                 <span>Book Free Demo</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </a>
-              <a
-                href="#mock-papers"
-                className="inline-flex items-center justify-center py-3 px-4 rounded-xl bg-[#F0F9FF] border border-blue-900/15 text-[#1E3A8A] text-xs sm:text-sm font-bold hover:bg-blue-100 transition-colors"
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('mock-papers')}
+                className="inline-flex items-center justify-center py-3 px-4 rounded-xl bg-[#F0F9FF] border border-blue-900/15 text-[#1E3A8A] text-xs sm:text-sm font-bold hover:bg-blue-100 transition-colors cursor-pointer"
               >
                 Demo PDFs
-              </a>
+              </button>
             </div>
           </motion.article>
         ))}

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { COACHING_CONFIG, buildWhatsAppUrl } from '../config/coachingConfig'
 import { trackCallClick, trackWhatsAppClick } from '../utils/trackEvent'
+import type { PageId } from '../utils/navigation'
 
 const TRUST_BADGES = [
   { icon: CalendarClock, label: '4 Days / Week' },
@@ -19,11 +20,16 @@ const TRUST_BADGES = [
 ]
 
 interface HeroProps {
+  onNavigate: (page: PageId) => void
   onOpenCallback: () => void
   hasRequestedDemo: boolean
 }
 
-export default function Hero({ onOpenCallback, hasRequestedDemo }: HeroProps) {
+export default function Hero({
+  onNavigate,
+  onOpenCallback,
+  hasRequestedDemo,
+}: HeroProps) {
   const demoWhatsAppHref = buildWhatsAppUrl(
     `Hello ${COACHING_CONFIG.name}, I would like to book a Free Demo Class for my child. Please share available batch timings.`
   )
@@ -94,14 +100,15 @@ export default function Hero({ onOpenCallback, hasRequestedDemo }: HeroProps) {
                 <span>Book a Free Demo Class</span>
               </a>
 
-              <a
-                href="#courses"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white/12 backdrop-blur-sm border border-white/25 text-white text-sm font-semibold hover:bg-white/20 transition-colors"
+              <button
+                type="button"
+                onClick={() => onNavigate('courses')}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white/12 backdrop-blur-sm border border-white/25 text-white text-sm font-semibold hover:bg-white/20 transition-colors cursor-pointer"
               >
                 <BookOpen className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
                 <span>View Courses</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </a>
+              </button>
             </div>
 
             {/* Trust Badge Strip */}
