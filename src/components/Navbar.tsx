@@ -9,7 +9,7 @@ const NAV_LINKS: { label: string; page: PageId }[] = [
   { label: 'Mock Papers', page: 'mock-papers' },
   { label: 'Features', page: 'features' },
   { label: 'Results', page: 'results' },
-  { label: 'Resources & FAQ', page: 'resources' },
+  { label: 'FAQ', page: 'resources' },
   { label: 'Contact', page: 'contact' },
 ]
 
@@ -74,8 +74,8 @@ export default function Navbar({
           </div>
         </button>
 
-        {/* Desktop Nav */}
-        <nav aria-label="Primary" className="hidden lg:flex items-center gap-5">
+        {/* Desktop & Tablet Nav */}
+        <nav aria-label="Primary" className="hidden md:flex items-center gap-3.5 lg:gap-5">
           {NAV_LINKS.map((link) => {
             const isActive = activePage === link.page
             return (
@@ -116,7 +116,7 @@ export default function Navbar({
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
-            className="lg:hidden p-2 rounded-lg text-[#1E3A8A] hover:bg-blue-50 transition-colors cursor-pointer"
+            className="md:hidden p-2 rounded-lg text-[#1E3A8A] hover:bg-blue-50 transition-colors cursor-pointer"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -127,7 +127,7 @@ export default function Navbar({
       {mobileOpen && (
         <nav
           aria-label="Mobile"
-          className="lg:hidden border-t border-blue-900/10 bg-white px-4 py-3 space-y-1"
+          className="md:hidden border-t border-blue-900/10 bg-white px-4 py-3 space-y-1"
         >
           {NAV_LINKS.map((link) => {
             const isActive = activePage === link.page

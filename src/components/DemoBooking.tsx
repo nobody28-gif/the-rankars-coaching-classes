@@ -268,7 +268,7 @@ export default function DemoBooking() {
             </button>
 
             <p className="text-[11px] text-slate-500 text-center">
-              Opens WhatsApp directly to https://wa.me/918820005297
+              Opens WhatsApp directly to {COACHING_CONFIG.phoneFull}
             </p>
           </motion.form>
 
@@ -341,7 +341,12 @@ export default function DemoBooking() {
                 />
                 <div>
                   <p className="font-bold text-[#1E3A8A]">Email</p>
-                  <p>{COACHING_CONFIG.email}</p>
+                  <a
+                    href={`mailto:${COACHING_CONFIG.email}`}
+                    className="text-[#2563EB] hover:underline"
+                  >
+                    {COACHING_CONFIG.email}
+                  </a>
                 </div>
               </div>
             </div>

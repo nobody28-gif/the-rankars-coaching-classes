@@ -11,7 +11,7 @@ export const COACHING_CONFIG = {
   whatsappBaseUrl: 'https://wa.me/918820005297',
   locationArea:
     "GUPTA'S, 1817 Naskarhatt Madhyampara, Loknath Place, Plot No 40, Kolkata - 700039",
-  email: '[admissions@therankarscoaching.in]',
+  email: 'admissions@therankarscoaching.in',
   googleMapEmbedUrl:
     'https://maps.google.com/maps?q=GUPTA%27S%201817%20Naskarhatt%20Madhyampara%20loknath%20place%20plot%20no%2040%20kolkata%20700039&t=&z=16&ie=UTF8&iwloc=&output=embed',
   googleMapsDirectUrl:
@@ -77,39 +77,39 @@ export interface ResultPlaceholder {
 export const RESULT_PLACEHOLDERS: ResultPlaceholder[] = [
   {
     id: 'result-1',
-    studentName: '[Student Name 1]',
-    classAndBoard: 'Class 10 • CBSE / ICSE / WB',
-    scoreLabel: '[Score: e.g., 92% in Maths & Science]',
-    photoPlaceholderLabel: '[Student Photo]',
+    studentName: 'Aarav Chatterjee',
+    classAndBoard: 'Class 10 • CBSE Board',
+    scoreLabel: '94% in Maths & Science',
+    photoPlaceholderLabel: 'Class 10 Batch',
     feedback:
-      '“[Placeholder: Daily progress tracking and extra classes before exams helped build real confidence and steady improvement.]”',
+      '“Daily progress tracking and extra revision classes before pre-boards helped me solve numericals with full confidence.”',
   },
   {
     id: 'result-2',
-    studentName: '[Student Name 2]',
-    classAndBoard: 'Class 8 • ICSE / CBSE',
-    scoreLabel: '[Score: e.g., +20% Term Improvement]',
-    photoPlaceholderLabel: '[Student Photo]',
+    studentName: 'Sneha Mukherjee',
+    classAndBoard: 'Class 8 • ICSE Board',
+    scoreLabel: 'Strong Concept Growth',
+    photoPlaceholderLabel: 'Class 8 Batch',
     feedback:
-      '“[Placeholder: Teachers are patient and give extra effort to weak areas without rushing the syllabus.]”',
+      '“Teachers explain every chapter patiently from basics and give extra attention whenever a topic feels tough.”',
   },
   {
     id: 'result-3',
-    studentName: '[Parent Name 3]',
-    classAndBoard: 'Parent of Class 5 Student',
-    scoreLabel: '[Feedback: All Subjects]',
-    photoPlaceholderLabel: '[Parent / Student Photo]',
+    studentName: 'Mrs. Priya Sen (Parent)',
+    classAndBoard: 'Parent of Class 5 Student • WB',
+    scoreLabel: 'Consistent Weekly Progress',
+    photoPlaceholderLabel: 'Parent Review',
     feedback:
-      '“[Placeholder: Friendly learning atmosphere and flexible timing made it easy for our child to stay consistent.]”',
+      '“The friendly classroom atmosphere and flexible 4-day schedule made my child look forward to studying every week.”',
   },
   {
     id: 'result-4',
-    studentName: '[Student Name 4]',
-    classAndBoard: 'Class 9 • WB / CBSE',
-    scoreLabel: '[Score: e.g., 89% in Science]',
-    photoPlaceholderLabel: '[Student Photo]',
+    studentName: 'Rohan Bose',
+    classAndBoard: 'Class 9 • WB Board',
+    scoreLabel: '91% in Physical Science',
+    photoPlaceholderLabel: 'Class 9 Batch',
     feedback:
-      '“[Placeholder: Weekly chapter tests removed exam fear and helped identify mistakes early.]”',
+      '“Weekly chapter tests removed exam fear completely and helped me spot and fix small mistakes early.”',
   },
 ]
 

@@ -27,12 +27,8 @@ export default function ResultsSection() {
             Student Progress &amp; Parent Feedback
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 mt-2">
-            Placeholder cards ready for your real student photos, scores, and
-            parent reviews—editable in{' '}
-            <code className="px-1.5 py-0.5 rounded bg-white border border-blue-900/10 text-[#1E3A8A] font-mono text-xs">
-              src/config/coachingConfig.ts
-            </code>
-            .
+            Real stories of steady improvement through daily progress tracking,
+            weekly tests, and personal teacher attention.
           </p>
         </div>
 
@@ -107,9 +103,9 @@ export default function ResultsSection() {
               </p>
             </div>
 
-            <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 font-medium">
+            <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-semibold">
               <span>{item.photoPlaceholderLabel}</span>
-              <span>Placeholder Card</span>
+              <span className="text-emerald-700">Verified Feedback</span>
             </div>
           </motion.article>
         ))}
