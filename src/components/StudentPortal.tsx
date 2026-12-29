@@ -7,6 +7,7 @@ import {
   FileText,
   Lock,
   LogOut,
+  MessageSquare,
   ShieldAlert,
   ShieldCheck,
   UserCheck,
@@ -42,6 +43,15 @@ interface StudentDocRow {
   created_at: string
 }
 
+interface StudentMessageRow {
+  id: string
+  sender_label: string
+  subject: string
+  message: string
+  is_read: boolean
+  created_at: string
+}
+
 interface StudentProfile {
   id: string
   login_id: string
@@ -56,9 +66,10 @@ export default function StudentPortal() {
   const [reports, setReports] = useState<ExamReportRow[]>([])
   const [attendance, setAttendance] = useState<AttendanceRow[]>([])
   const [documents, setDocuments] = useState<StudentDocRow[]>([])
+  const [messages, setMessages] = useState<StudentMessageRow[]>([])
 
   const [portalTab, setPortalTab] = useState<
-    'marks' | 'attendance' | 'documents'
+    'marks' | 'attendance' | 'documents' | 'messages'
   >('marks')
 
   const [loginId, setLoginId] = useState('')
@@ -77,6 +88,7 @@ export default function StudentPortal() {
       setReports([])
       setAttendance([])
       setDocuments([])
+      setMessages([])
       setLoadingSession(false)
       return
     }
@@ -92,37 +104,48 @@ export default function StudentPortal() {
       setReports([])
       setAttendance([])
       setDocuments([])
+      setMessages([])
       setLoadingSession(false)
       return
     }
 
-    const [{ data: reportRows }, { data: attRows }, { data: docRows }] =
-      await Promise.all([
-        supabase
-          .from('exam_reports')
-          .select(
-            'id, test_title, subject, marks_obtained, max_marks, exam_date, remarks'
-          )
-          .eq('student_id', profile.id)
-          .order('exam_date', { ascending: false }),
-        supabase
-          .from('attendance_records')
-          .select('id, class_date, schedule_slot, subject, status, note')
-          .eq('student_id', profile.id)
-          .order('class_date', { ascending: false }),
-        supabase
-          .from('student_documents')
-          .select(
-            'id, title, description, file_name, file_path, file_size, created_at'
-          )
-          .eq('student_id', profile.id)
-          .order('created_at', { ascending: false }),
-      ])
+    const [
+      { data: reportRows },
+      { data: attRows },
+      { data: docRows },
+      { data: msgRows },
+    ] = await Promise.all([
+      supabase
+        .from('exam_reports')
+        .select(
+          'id, test_title, subject, marks_obtained, max_marks, exam_date, remarks'
+        )
+        .eq('student_id', profile.id)
+        .order('exam_date', { ascending: false }),
+      supabase
+        .from('attendance_records')
+        .select('id, class_date, schedule_slot, subject, status, note')
+        .eq('student_id', profile.id)
+        .order('class_date', { ascending: false }),
+      supabase
+        .from('student_documents')
+        .select(
+          'id, title, description, file_name, file_path, file_size, created_at'
+        )
+        .eq('student_id', profile.id)
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('student_messages')
+        .select('id, sender_label, subject, message, is_read, created_at')
+        .eq('student_id', profile.id)
+        .order('created_at', { ascending: false }),
+    ])
 
     setStudent(profile as StudentProfile)
     setReports((reportRows as ExamReportRow[]) || [])
     setAttendance((attRows as AttendanceRow[]) || [])
     setDocuments((docRows as StudentDocRow[]) || [])
+    setMessages((msgRows as StudentMessageRow[]) || [])
     setLoadingSession(false)
   }
 
@@ -169,6 +192,18 @@ export default function StudentPortal() {
       await loadAuthenticatedStudentData()
     } finally {
       setIsSubmitting(false)
+    }
+  }
+
+  const handleMarkMessageRead = async (msgId: string) => {
+    const { error } = await supabase
+      .from('student_messages')
+      .update({ is_read: true })
+      .eq('id', msgId)
+    if (!error) {
+      setMessages((prev) =>
+        prev.map((m) => (m.id === msgId ? { ...m, is_read: true } : m))
+      )
     }
   }
 
@@ -425,6 +460,25 @@ export default function StudentPortal() {
           <FileText className="w-4 h-4" aria-hidden="true" />
           <span>My Documents ({documents.length})</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setPortalTab('messages')}
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
+            portalTab === 'messages'
+              ? 'bg-[#1E3A8A] text-white'
+              : 'bg-white text-[#1E3A8A] border border-blue-900/15 hover:border-[#2563EB]'
+          }`}
+        >
+          <MessageSquare className="w-4 h-4" aria-hidden="true" />
+          <span>
+            Messages (
+            {messages.filter((m) => !m.is_read).length > 0
+              ? `${messages.filter((m) => !m.is_read).length} new`
+              : messages.length}
+            )
+          </span>
+        </button>
       </div>
 
       {/* TAB 1: Marks */}
@@ -608,6 +662,58 @@ export default function StudentPortal() {
                     <Download className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
                     <span>Open / Download Document</span>
                   </button>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 4: Private / Anonymous Messages */}
+      {portalTab === 'messages' && (
+        <div className="bg-white border border-blue-900/12 rounded-2xl p-6 shadow-sm space-y-5">
+          <h2 className="font-display text-xl font-bold text-[#1E3A8A]">
+            Private Notices &amp; Mentor Messages
+          </h2>
+
+          {messages.length === 0 ? (
+            <div className="py-12 text-center text-slate-500 text-sm">
+              No private messages yet.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {messages.map((m) => (
+                <article
+                  key={m.id}
+                  className={`rounded-2xl p-5 border space-y-2 ${
+                    m.is_read
+                      ? 'bg-[#F0F9FF]/50 border-blue-900/10'
+                      : 'bg-amber-50/60 border-amber-300'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#1E3A8A] text-[#F59E0B] text-[10px] font-bold uppercase tracking-wider">
+                      {m.sender_label}
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      {m.created_at.split('T')[0]}
+                    </span>
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-[#1E3A8A]">
+                    {m.subject}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                    {m.message}
+                  </p>
+                  {!m.is_read && (
+                    <button
+                      type="button"
+                      onClick={() => handleMarkMessageRead(m.id)}
+                      className="mt-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-colors cursor-pointer"
+                    >
+                      Mark as Read ✓
+                    </button>
+                  )}
                 </article>
               ))}
             </div>

@@ -167,3 +167,56 @@ create policy "Student can read ONLY own student_documents"
         and s.auth_user_id = (select auth.uid())
     )
   );
+
+-- 6. Private / Anonymous Teacher-to-Student Messages
+create table if not exists public.student_messages (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null references public.students(id) on delete cascade,
+  sender_label text not null default 'Anonymous Notice',
+  subject text not null,
+  message text not null,
+  is_read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+revoke all on public.student_messages from anon;
+grant select, insert, update, delete on public.student_messages to authenticated;
+alter table public.student_messages enable row level security;
+
+create policy "Teacher has full access to student_messages"
+  on public.student_messages
+  for all
+  to authenticated
+  using ( (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'teacher') )
+  with check ( (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'teacher') );
+
+create policy "Student can read ONLY own student_messages"
+  on public.student_messages
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1 from public.students s
+      where s.id = student_messages.student_id
+        and s.auth_user_id = (select auth.uid())
+    )
+  );
+
+create policy "Student can mark own student_messages read"
+  on public.student_messages
+  for update
+  to authenticated
+  using (
+    exists (
+      select 1 from public.students s
+      where s.id = student_messages.student_id
+        and s.auth_user_id = (select auth.uid())
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.students s
+      where s.id = student_messages.student_id
+        and s.auth_user_id = (select auth.uid())
+    )
+  );
