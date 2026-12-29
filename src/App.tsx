@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
 import BoardShowcase from './components/BoardShowcase'
+import StudyPlanRecommender from './components/StudyPlanRecommender'
 import PortalDirectory from './components/PortalDirectory'
 import ScrollProgressBar from './components/ScrollProgressBar'
 import Footer from './components/Footer'
@@ -146,6 +147,7 @@ export default function App() {
                   hasRequestedDemo={hasRequestedDemo}
                 />
                 <BoardShowcase />
+                <StudyPlanRecommender onNavigate={handleNavigate} />
                 <PortalDirectory onNavigate={handleNavigate} />
               </>
             )}
