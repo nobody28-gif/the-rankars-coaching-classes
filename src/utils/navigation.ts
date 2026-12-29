@@ -29,5 +29,6 @@ export function navigateToPage(page: PageId): void {
   if (window.location.hash !== nextHash) {
     window.location.hash = nextHash
   }
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  window.scrollTo({ top: 0, behavior: 'auto' })
 }
+

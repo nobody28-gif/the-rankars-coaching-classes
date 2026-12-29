@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
+import { MotionConfig, motion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
@@ -12,16 +12,27 @@ import MobileActionBar from './components/MobileActionBar'
 import BackToTop from './components/BackToTop'
 import { getPageFromHash, navigateToPage, type PageId } from './utils/navigation'
 
-const CoursesSection = lazy(() => import('./components/CoursesSection'))
-const BatchComparison = lazy(() => import('./components/BatchComparison'))
-const FeaturesSection = lazy(() => import('./components/FeaturesSection'))
-const ProgressTimeline = lazy(() => import('./components/ProgressTimeline'))
-const MockTestsSection = lazy(() => import('./components/MockTestsSection'))
-const ResultsSection = lazy(() => import('./components/ResultsSection'))
-const Resources = lazy(() => import('./components/Resources'))
-const FaqSection = lazy(() => import('./components/FaqSection'))
-const DemoBooking = lazy(() => import('./components/DemoBooking'))
-const QuickCallbackModal = lazy(() => import('./components/QuickCallbackModal'))
+const loadCoursesSection = () => import('./components/CoursesSection')
+const loadBatchComparison = () => import('./components/BatchComparison')
+const loadFeaturesSection = () => import('./components/FeaturesSection')
+const loadProgressTimeline = () => import('./components/ProgressTimeline')
+const loadMockTestsSection = () => import('./components/MockTestsSection')
+const loadResultsSection = () => import('./components/ResultsSection')
+const loadResources = () => import('./components/Resources')
+const loadFaqSection = () => import('./components/FaqSection')
+const loadDemoBooking = () => import('./components/DemoBooking')
+const loadQuickCallbackModal = () => import('./components/QuickCallbackModal')
+
+const CoursesSection = lazy(loadCoursesSection)
+const BatchComparison = lazy(loadBatchComparison)
+const FeaturesSection = lazy(loadFeaturesSection)
+const ProgressTimeline = lazy(loadProgressTimeline)
+const MockTestsSection = lazy(loadMockTestsSection)
+const ResultsSection = lazy(loadResultsSection)
+const Resources = lazy(loadResources)
+const FaqSection = lazy(loadFaqSection)
+const DemoBooking = lazy(loadDemoBooking)
+const QuickCallbackModal = lazy(loadQuickCallbackModal)
 
 const STORAGE_KEY = 'rankers_demo_status'
 
@@ -36,7 +47,12 @@ const PAGE_TITLES: Record<PageId, string> = {
 }
 
 function SectionFallback() {
-  return <div className="py-24" aria-hidden="true" />
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-4" aria-hidden="true">
+      <div className="h-7 w-48 rounded-lg bg-blue-900/10 animate-pulse" />
+      <div className="h-40 w-full rounded-2xl bg-white/80 border border-blue-900/10 animate-pulse" />
+    </div>
+  )
 }
 
 export default function App() {
@@ -56,6 +72,29 @@ export default function App() {
     }
     window.addEventListener('hashchange', handleHashChange)
     return () => window.removeEventListener('hashchange', handleHashChange)
+  }, [])
+
+  // Prefetch secondary route chunks during browser idle time so page switches feel instant
+  useEffect(() => {
+    const prefetchAll = () => {
+      void loadCoursesSection()
+      void loadBatchComparison()
+      void loadMockTestsSection()
+      void loadFeaturesSection()
+      void loadProgressTimeline()
+      void loadResultsSection()
+      void loadResources()
+      void loadFaqSection()
+      void loadDemoBooking()
+      void loadQuickCallbackModal()
+    }
+
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(prefetchAll, { timeout: 1200 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const timer = setTimeout(prefetchAll, 350)
+    return () => clearTimeout(timer)
   }, [])
 
   const handleNavigate = (page: PageId) => {
@@ -93,66 +132,63 @@ export default function App() {
             </div>
           )}
 
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activePage}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22 }}
-            >
-              {activePage === 'home' && (
-                <>
-                  <Hero
-                    onNavigate={handleNavigate}
-                    onOpenCallback={() => setIsCallbackOpen(true)}
-                    hasRequestedDemo={hasRequestedDemo}
-                  />
-                  <BoardShowcase />
-                  <PortalDirectory onNavigate={handleNavigate} />
-                </>
-              )}
+          <motion.div
+            key={activePage}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.14, ease: 'easeOut' }}
+          >
+            {activePage === 'home' && (
+              <>
+                <Hero
+                  onNavigate={handleNavigate}
+                  onOpenCallback={() => setIsCallbackOpen(true)}
+                  hasRequestedDemo={hasRequestedDemo}
+                />
+                <BoardShowcase />
+                <PortalDirectory onNavigate={handleNavigate} />
+              </>
+            )}
 
-              {activePage === 'courses' && (
-                <Suspense fallback={<SectionFallback />}>
-                  <CoursesSection onNavigate={handleNavigate} />
-                  <BatchComparison />
-                </Suspense>
-              )}
+            {activePage === 'courses' && (
+              <Suspense fallback={<SectionFallback />}>
+                <CoursesSection onNavigate={handleNavigate} />
+                <BatchComparison />
+              </Suspense>
+            )}
 
-              {activePage === 'mock-papers' && (
-                <Suspense fallback={<SectionFallback />}>
-                  <MockTestsSection />
-                </Suspense>
-              )}
+            {activePage === 'mock-papers' && (
+              <Suspense fallback={<SectionFallback />}>
+                <MockTestsSection />
+              </Suspense>
+            )}
 
-              {activePage === 'features' && (
-                <Suspense fallback={<SectionFallback />}>
-                  <FeaturesSection />
-                  <ProgressTimeline />
-                </Suspense>
-              )}
+            {activePage === 'features' && (
+              <Suspense fallback={<SectionFallback />}>
+                <FeaturesSection />
+                <ProgressTimeline />
+              </Suspense>
+            )}
 
-              {activePage === 'results' && (
-                <Suspense fallback={<SectionFallback />}>
-                  <ResultsSection />
-                </Suspense>
-              )}
+            {activePage === 'results' && (
+              <Suspense fallback={<SectionFallback />}>
+                <ResultsSection />
+              </Suspense>
+            )}
 
-              {activePage === 'resources' && (
-                <Suspense fallback={<SectionFallback />}>
-                  <Resources />
-                  <FaqSection />
-                </Suspense>
-              )}
+            {activePage === 'resources' && (
+              <Suspense fallback={<SectionFallback />}>
+                <Resources />
+                <FaqSection />
+              </Suspense>
+            )}
 
-              {activePage === 'contact' && (
-                <Suspense fallback={<SectionFallback />}>
-                  <DemoBooking />
-                </Suspense>
-              )}
-            </motion.div>
-          </AnimatePresence>
+            {activePage === 'contact' && (
+              <Suspense fallback={<SectionFallback />}>
+                <DemoBooking />
+              </Suspense>
+            )}
+          </motion.div>
         </main>
 
         <Footer onNavigate={handleNavigate} />
