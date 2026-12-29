@@ -1,39 +1,28 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
-import { MotionConfig, motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
+import { MotionConfig } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
 import BoardShowcase from './components/BoardShowcase'
 import StudyPlanRecommender from './components/StudyPlanRecommender'
 import PortalDirectory from './components/PortalDirectory'
+import CoursesSection from './components/CoursesSection'
+import BatchComparison from './components/BatchComparison'
+import FeaturesSection from './components/FeaturesSection'
+import ProgressTimeline from './components/ProgressTimeline'
+import MockTestsSection from './components/MockTestsSection'
+import ResultsSection from './components/ResultsSection'
+import Resources from './components/Resources'
+import FaqSection from './components/FaqSection'
+import DemoBooking from './components/DemoBooking'
+import QuickCallbackModal from './components/QuickCallbackModal'
 import ScrollProgressBar from './components/ScrollProgressBar'
 import Footer from './components/Footer'
 import FloatingWhatsApp from './components/FloatingWhatsApp'
 import MobileActionBar from './components/MobileActionBar'
 import BackToTop from './components/BackToTop'
+import ErrorBoundary from './components/ErrorBoundary'
 import { getPageFromHash, navigateToPage, type PageId } from './utils/navigation'
-
-const loadCoursesSection = () => import('./components/CoursesSection')
-const loadBatchComparison = () => import('./components/BatchComparison')
-const loadFeaturesSection = () => import('./components/FeaturesSection')
-const loadProgressTimeline = () => import('./components/ProgressTimeline')
-const loadMockTestsSection = () => import('./components/MockTestsSection')
-const loadResultsSection = () => import('./components/ResultsSection')
-const loadResources = () => import('./components/Resources')
-const loadFaqSection = () => import('./components/FaqSection')
-const loadDemoBooking = () => import('./components/DemoBooking')
-const loadQuickCallbackModal = () => import('./components/QuickCallbackModal')
-
-const CoursesSection = lazy(loadCoursesSection)
-const BatchComparison = lazy(loadBatchComparison)
-const FeaturesSection = lazy(loadFeaturesSection)
-const ProgressTimeline = lazy(loadProgressTimeline)
-const MockTestsSection = lazy(loadMockTestsSection)
-const ResultsSection = lazy(loadResultsSection)
-const Resources = lazy(loadResources)
-const FaqSection = lazy(loadFaqSection)
-const DemoBooking = lazy(loadDemoBooking)
-const QuickCallbackModal = lazy(loadQuickCallbackModal)
 
 const STORAGE_KEY = 'rankers_demo_status'
 
@@ -45,15 +34,6 @@ const PAGE_TITLES: Record<PageId, string> = {
   results: 'Student Results & Parent Reviews',
   resources: 'Free Parent Resources & FAQ',
   contact: 'Book Free Demo & Center Location',
-}
-
-function SectionFallback() {
-  return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-4" aria-hidden="true">
-      <div className="h-7 w-48 rounded-lg bg-blue-900/10 animate-pulse" />
-      <div className="h-40 w-full rounded-2xl bg-white/80 border border-blue-900/10 animate-pulse" />
-    </div>
-  )
 }
 
 export default function App() {
@@ -73,29 +53,6 @@ export default function App() {
     }
     window.addEventListener('hashchange', handleHashChange)
     return () => window.removeEventListener('hashchange', handleHashChange)
-  }, [])
-
-  // Prefetch secondary route chunks during browser idle time so page switches feel instant
-  useEffect(() => {
-    const prefetchAll = () => {
-      void loadCoursesSection()
-      void loadBatchComparison()
-      void loadMockTestsSection()
-      void loadFeaturesSection()
-      void loadProgressTimeline()
-      void loadResultsSection()
-      void loadResources()
-      void loadFaqSection()
-      void loadDemoBooking()
-      void loadQuickCallbackModal()
-    }
-
-    if ('requestIdleCallback' in window) {
-      const id = window.requestIdleCallback(prefetchAll, { timeout: 1200 })
-      return () => window.cancelIdleCallback(id)
-    }
-    const timer = setTimeout(prefetchAll, 350)
-    return () => clearTimeout(timer)
   }, [])
 
   const handleNavigate = (page: PageId) => {
@@ -133,64 +90,49 @@ export default function App() {
             </div>
           )}
 
-          <motion.div
-            key={activePage}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.14, ease: 'easeOut' }}
-          >
-            {activePage === 'home' && (
-              <>
-                <Hero
-                  onNavigate={handleNavigate}
-                  onOpenCallback={() => setIsCallbackOpen(true)}
-                  hasRequestedDemo={hasRequestedDemo}
-                />
-                <BoardShowcase />
-                <StudyPlanRecommender onNavigate={handleNavigate} />
-                <PortalDirectory onNavigate={handleNavigate} />
-              </>
-            )}
+          <ErrorBoundary onResetHome={() => handleNavigate('home')}>
+            <div key={activePage}>
+              {activePage === 'home' && (
+                <>
+                  <Hero
+                    onNavigate={handleNavigate}
+                    onOpenCallback={() => setIsCallbackOpen(true)}
+                    hasRequestedDemo={hasRequestedDemo}
+                  />
+                  <BoardShowcase />
+                  <StudyPlanRecommender onNavigate={handleNavigate} />
+                  <PortalDirectory onNavigate={handleNavigate} />
+                </>
+              )}
 
-            {activePage === 'courses' && (
-              <Suspense fallback={<SectionFallback />}>
-                <CoursesSection onNavigate={handleNavigate} />
-                <BatchComparison />
-              </Suspense>
-            )}
+              {activePage === 'courses' && (
+                <>
+                  <CoursesSection onNavigate={handleNavigate} />
+                  <BatchComparison />
+                </>
+              )}
 
-            {activePage === 'mock-papers' && (
-              <Suspense fallback={<SectionFallback />}>
-                <MockTestsSection />
-              </Suspense>
-            )}
+              {activePage === 'mock-papers' && <MockTestsSection />}
 
-            {activePage === 'features' && (
-              <Suspense fallback={<SectionFallback />}>
-                <FeaturesSection />
-                <ProgressTimeline />
-              </Suspense>
-            )}
+              {activePage === 'features' && (
+                <>
+                  <FeaturesSection />
+                  <ProgressTimeline />
+                </>
+              )}
 
-            {activePage === 'results' && (
-              <Suspense fallback={<SectionFallback />}>
-                <ResultsSection />
-              </Suspense>
-            )}
+              {activePage === 'results' && <ResultsSection />}
 
-            {activePage === 'resources' && (
-              <Suspense fallback={<SectionFallback />}>
-                <Resources />
-                <FaqSection />
-              </Suspense>
-            )}
+              {activePage === 'resources' && (
+                <>
+                  <Resources />
+                  <FaqSection />
+                </>
+              )}
 
-            {activePage === 'contact' && (
-              <Suspense fallback={<SectionFallback />}>
-                <DemoBooking />
-              </Suspense>
-            )}
-          </motion.div>
+              {activePage === 'contact' && <DemoBooking />}
+            </div>
+          </ErrorBoundary>
         </main>
 
         <Footer onNavigate={handleNavigate} />
@@ -198,16 +140,12 @@ export default function App() {
         <FloatingWhatsApp />
         <MobileActionBar />
 
-        {isCallbackOpen && (
-          <Suspense fallback={null}>
-            <QuickCallbackModal
-              isOpen={isCallbackOpen}
-              onClose={() => setIsCallbackOpen(false)}
-              hasRequestedDemo={hasRequestedDemo}
-              onRequestSuccess={() => setHasRequestedDemo(true)}
-            />
-          </Suspense>
-        )}
+        <QuickCallbackModal
+          isOpen={isCallbackOpen}
+          onClose={() => setIsCallbackOpen(false)}
+          hasRequestedDemo={hasRequestedDemo}
+          onRequestSuccess={() => setHasRequestedDemo(true)}
+        />
       </div>
     </MotionConfig>
   )
