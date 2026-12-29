@@ -125,6 +125,14 @@ export default function Footer({ onNavigate }: FooterProps) {
               <Phone className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
               <span>{COACHING_CONFIG.phoneFull}</span>
             </a>
+            <p>
+              <a
+                href={`mailto:${COACHING_CONFIG.email}`}
+                className="text-sky-200 hover:text-white transition-colors underline underline-offset-2"
+              >
+                {COACHING_CONFIG.email}
+              </a>
+            </p>
           </div>
         </div>
 

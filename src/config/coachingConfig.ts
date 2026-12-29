@@ -11,7 +11,7 @@ export const COACHING_CONFIG = {
   whatsappBaseUrl: 'https://wa.me/918820005297',
   locationArea:
     "GUPTA'S, 1817 Naskarhatt Madhyampara, Loknath Place, Plot No 40, Kolkata - 700039",
-  email: 'admissions@therankarscoaching.in',
+  email: 'berankarbijetashaw@gmail.com',
   googleMapEmbedUrl:
     'https://maps.google.com/maps?q=GUPTA%27S%201817%20Naskarhatt%20Madhyampara%20loknath%20place%20plot%20no%2040%20kolkata%20700039&t=&z=16&ie=UTF8&iwloc=&output=embed',
   googleMapsDirectUrl:
