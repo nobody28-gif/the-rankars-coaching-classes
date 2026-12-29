@@ -78,3 +78,92 @@ create policy "Student can read ONLY own exam_reports"
         and s.auth_user_id = (select auth.uid())
     )
   );
+
+-- 3. Teacher-Only Student Credentials (isolated from students & anon)
+create table if not exists public.student_credentials (
+  student_id uuid primary key references public.students(id) on delete cascade,
+  issued_password text not null,
+  updated_at timestamptz not null default now()
+);
+
+revoke all on public.student_credentials from anon;
+grant select, insert, update, delete on public.student_credentials to authenticated;
+
+alter table public.student_credentials enable row level security;
+
+create policy "Teacher ONLY access to student_credentials"
+  on public.student_credentials
+  for all
+  to authenticated
+  using ( (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'teacher') )
+  with check ( (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'teacher') );
+
+-- 4. Daily Class Schedule & Attendance
+create table if not exists public.attendance_records (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null references public.students(id) on delete cascade,
+  class_date date not null default current_date,
+  schedule_slot text not null,
+  subject text not null,
+  status text not null check (status in ('Present', 'Absent', 'Late')),
+  note text not null default '',
+  created_at timestamptz not null default now()
+);
+
+revoke all on public.attendance_records from anon;
+grant select, insert, update, delete on public.attendance_records to authenticated;
+alter table public.attendance_records enable row level security;
+
+create policy "Teacher has full access to attendance_records"
+  on public.attendance_records
+  for all
+  to authenticated
+  using ( (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'teacher') )
+  with check ( (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'teacher') );
+
+create policy "Student can read ONLY own attendance_records"
+  on public.attendance_records
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1 from public.students s
+      where s.id = attendance_records.student_id
+        and s.auth_user_id = (select auth.uid())
+    )
+  );
+
+-- 5. Individual Student Documents with Description
+create table if not exists public.student_documents (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null references public.students(id) on delete cascade,
+  title text not null,
+  description text not null default '',
+  file_name text not null,
+  file_path text not null,
+  file_size bigint not null default 0,
+  created_at timestamptz not null default now()
+);
+
+revoke all on public.student_documents from anon;
+grant select, insert, update, delete on public.student_documents to authenticated;
+alter table public.student_documents enable row level security;
+
+create policy "Teacher has full access to student_documents"
+  on public.student_documents
+  for all
+  to authenticated
+  using ( (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'teacher') )
+  with check ( (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'teacher') );
+
+create policy "Student can read ONLY own student_documents"
+  on public.student_documents
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1 from public.students s
+      where s.id = student_documents.student_id
+        and s.auth_user_id = (select auth.uid())
+    )
+  );
