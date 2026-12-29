@@ -1,21 +1,13 @@
 -- ============================================================================
--- THE RANKARS COACHING CLASSES — PRODUCTION SECURITY SCHEMA (SUPABASE / POSTGRES)
--- Enforces strict Row-Level Security (RLS) so each student can ONLY read
--- their own profile and exam reports. Only authenticated teachers can create
--- students, reset passwords, or upload test marks.
+-- THE RANKARS COACHING CLASSES — HARDENED SUPABASE / POSTGRES SCHEMA
+-- Complies with Supabase Security Checklist:
+-- 1. RLS enabled on all public tables.
+-- 2. Explicit `TO authenticated` on every policy (no deprecated auth.role()).
+-- 3. Teacher authorization uses `app_metadata` (admin-only, never user_metadata).
+-- 4. No SECURITY DEFINER functions exposed in `public`.
 -- ============================================================================
 
-create extension if not exists pgcrypto;
-
--- 1. Teachers Allowlist (Username-based & Auth-linked)
-create table if not exists public.teachers (
-  id uuid primary key references auth.users(id) on delete cascade,
-  username text unique not null,
-  full_name text not null,
-  created_at timestamptz not null default now()
-);
-
--- 2. Students Table (Isolated per student auth_user_id)
+-- 1. Students Table (Isolated per student auth_user_id)
 create table if not exists public.students (
   id uuid primary key default gen_random_uuid(),
   auth_user_id uuid unique references auth.users(id) on delete cascade,
@@ -30,7 +22,7 @@ create table if not exists public.students (
   created_at timestamptz not null default now()
 );
 
--- 3. Exam Reports & Test Series Marks
+-- 2. Exam Reports & Test Series Marks
 create table if not exists public.exam_reports (
   id uuid primary key default gen_random_uuid(),
   student_id uuid not null references public.students(id) on delete cascade,
@@ -39,55 +31,50 @@ create table if not exists public.exam_reports (
   marks_obtained numeric(5,2) not null check (marks_obtained >= 0),
   max_marks numeric(5,2) not null check (max_marks > 0),
   exam_date date not null default current_date,
-  remarks text default '',
+  remarks text not null default '',
   created_at timestamptz not null default now()
 );
 
+-- Grant Data API access to authenticated users only (RLS enforces row isolation)
+revoke all on public.students from anon;
+revoke all on public.exam_reports from anon;
+grant select, insert, update, delete on public.students to authenticated;
+grant select, insert, update, delete on public.exam_reports to authenticated;
+
 -- Enable Row-Level Security on ALL tables
-alter table public.teachers enable row level security;
 alter table public.students enable row level security;
 alter table public.exam_reports enable row level security;
 
--- Helper: check if current authenticated user is a verified teacher
-create or replace function public.is_teacher()
-returns boolean
-language sql
-security definer
-stable
-as $$
-  select exists (
-    select 1 from public.teachers where id = auth.uid()
-  );
-$$;
-
--- POLICIES: Teachers table
-create policy "Teacher can read own record"
-  on public.teachers for select
-  using (id = auth.uid());
-
 -- POLICIES: Students table
 create policy "Teacher has full access to students"
-  on public.students for all
-  using (public.is_teacher())
-  with check (public.is_teacher());
+  on public.students
+  for all
+  to authenticated
+  using ( (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'teacher') )
+  with check ( (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'teacher') );
 
 create policy "Student can read ONLY own profile"
-  on public.students for select
-  using (auth_user_id = auth.uid());
+  on public.students
+  for select
+  to authenticated
+  using ( (select auth.uid()) = auth_user_id );
 
 -- POLICIES: Exam Reports table
 create policy "Teacher has full access to exam_reports"
-  on public.exam_reports for all
-  using (public.is_teacher())
-  with check (public.is_teacher());
+  on public.exam_reports
+  for all
+  to authenticated
+  using ( (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'teacher') )
+  with check ( (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'teacher') );
 
 create policy "Student can read ONLY own exam_reports"
-  on public.exam_reports for select
+  on public.exam_reports
+  for select
+  to authenticated
   using (
     exists (
       select 1 from public.students s
       where s.id = exam_reports.student_id
-        and s.auth_user_id = auth.uid()
+        and s.auth_user_id = (select auth.uid())
     )
   );
-

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import {
   Award,
   BookOpen,
@@ -8,39 +8,87 @@ import {
   ShieldCheck,
   UserCheck,
 } from 'lucide-react'
-import {
-  authenticateStudent,
-  clearActiveStudentSession,
-  clearLockout,
-  getActiveStudentSession,
-  getLockoutState,
-  recordFailedAttempt,
-  setActiveStudentSession,
-  type StudentRecord,
-} from '../utils/portalStore'
+import { supabase } from '../lib/supabaseClient'
+
+interface ExamReportRow {
+  id: string
+  test_title: string
+  subject: string
+  marks_obtained: number
+  max_marks: number
+  exam_date: string
+  remarks: string
+}
+
+interface StudentProfile {
+  id: string
+  login_id: string
+  full_name: string
+  class_level: number
+  board: 'CBSE' | 'ICSE' | 'ISC' | 'WB'
+}
 
 export default function StudentPortal() {
-  const [student, setStudent] = useState<StudentRecord | null>(
-    getActiveStudentSession
-  )
+  const [loadingSession, setLoadingSession] = useState(true)
+  const [student, setStudent] = useState<StudentProfile | null>(null)
+  const [reports, setReports] = useState<ExamReportRow[]>([])
+
   const [loginId, setLoginId] = useState('')
   const [password, setPassword] = useState('')
   const [subjectFilter, setSubjectFilter] = useState('All')
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleLogin = async (e: FormEvent) => {
-    e.preventDefault()
-    const lockout = getLockoutState()
-    if (lockout.lockedUntil > Date.now()) {
-      const minsLeft = Math.ceil((lockout.lockedUntil - Date.now()) / 60000)
-      setError(
-        `Too many failed attempts. Please wait ${minsLeft} minute(s) before trying again.`
-      )
+  const loadAuthenticatedStudentData = async () => {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+
+    if (!user || user.app_metadata?.role !== 'student') {
+      setStudent(null)
+      setReports([])
+      setLoadingSession(false)
       return
     }
 
-    if (!loginId.trim() || !password) {
+    const { data: profile, error: profileErr } = await supabase
+      .from('students')
+      .select('id, login_id, full_name, class_level, board')
+      .eq('auth_user_id', user.id)
+      .maybeSingle()
+
+    if (profileErr || !profile) {
+      setStudent(null)
+      setReports([])
+      setLoadingSession(false)
+      return
+    }
+
+    const { data: reportRows } = await supabase
+      .from('exam_reports')
+      .select('id, test_title, subject, marks_obtained, max_marks, exam_date, remarks')
+      .eq('student_id', profile.id)
+      .order('exam_date', { ascending: false })
+
+    setStudent(profile as StudentProfile)
+    setReports((reportRows as ExamReportRow[]) || [])
+    setLoadingSession(false)
+  }
+
+  useEffect(() => {
+    void loadAuthenticatedStudentData()
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
+      void loadAuthenticatedStudentData()
+    })
+    return () => subscription.unsubscribe()
+  }, [])
+
+  const handleLogin = async (e: FormEvent) => {
+    e.preventDefault()
+    const cleanId = loginId.trim()
+    if (!cleanId || !password) {
       setError('Please enter both your Student Login ID and Password.')
       return
     }
@@ -49,33 +97,47 @@ export default function StudentPortal() {
     setError('')
 
     try {
-      const authenticated = await authenticateStudent(loginId, password)
-      if (!authenticated) {
-        const nextLock = recordFailedAttempt()
-        const remaining = Math.max(0, 5 - nextLock.attempts)
-        setError(
-          remaining > 0
-            ? `Invalid Login ID or Password. ${remaining} attempt(s) remaining.`
-            : 'Account temporarily locked for 5 minutes due to multiple failed attempts.'
-        )
+      const email = `${cleanId.toLowerCase()}@student.rankars.internal`
+      const { data, error: signInErr } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      })
+
+      if (signInErr || !data.user) {
+        setError('Invalid Student Login ID or Password.')
         return
       }
 
-      clearLockout()
-      setActiveStudentSession(authenticated.id)
-      setStudent(authenticated)
+      if (data.user.app_metadata?.role !== 'student') {
+        await supabase.auth.signOut()
+        setError('Access restricted to registered students only.')
+        return
+      }
+
       setPassword('')
+      await loadAuthenticatedStudentData()
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  const handleLogout = () => {
-    clearActiveStudentSession()
+  const handleLogout = async () => {
+    await supabase.auth.signOut()
     setStudent(null)
+    setReports([])
     setLoginId('')
     setPassword('')
     setSubjectFilter('All')
+  }
+
+  if (loadingSession) {
+    return (
+      <section className="max-w-xl mx-auto px-4 py-20 text-center">
+        <div className="bg-white border border-blue-900/12 rounded-2xl p-8 text-sm font-semibold text-[#1E3A8A]">
+          Verifying secure session...
+        </div>
+      </section>
+    )
   }
 
   if (!student) {
@@ -87,7 +149,7 @@ export default function StudentPortal() {
               <Lock className="w-6 h-6" aria-hidden="true" />
             </span>
             <p className="text-xs uppercase tracking-[0.18em] text-[#2563EB] font-bold">
-              Private Student Access
+              Protected Student Portal
             </p>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1E3A8A]">
               Student Marks &amp; Report Portal
@@ -115,7 +177,7 @@ export default function StudentPortal() {
                   setLoginId(e.target.value)
                   if (error) setError('')
                 }}
-                placeholder="e.g. RNK-08-AARAV-104"
+                placeholder="e.g. RNK-08-AARAV-4821"
                 className="w-full px-4 py-3 rounded-xl bg-[#F0F9FF]/60 border border-blue-900/15 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40"
               />
             </div>
@@ -153,16 +215,15 @@ export default function StudentPortal() {
               disabled={isSubmitting}
               className="w-full py-3.5 rounded-xl bg-[#1E3A8A] text-white text-sm font-bold hover:bg-[#2563EB] transition-colors cursor-pointer disabled:opacity-60"
             >
-              {isSubmitting ? 'Verifying...' : 'Sign In to My Reports'}
+              {isSubmitting ? 'Verifying Credentials...' : 'Sign In to My Reports'}
             </button>
           </form>
 
           <div className="bg-[#F0F9FF] border border-blue-100 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-slate-600">
             <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              Each student account is strictly isolated—you can only access your
-              own test marks and exam reports. Forgot password? Ask your teacher
-              to reset it manually.
+              Protected by server-side Supabase Auth &amp; Row-Level Security.
+              You can access only your own test marks across any device.
             </span>
           </div>
         </div>
@@ -170,26 +231,25 @@ export default function StudentPortal() {
     )
   }
 
-  const subjects = [
-    'All',
-    ...Array.from(new Set(student.reports.map((r) => r.subject))),
-  ]
+  const subjects = ['All', ...Array.from(new Set(reports.map((r) => r.subject)))]
   const visibleReports =
     subjectFilter === 'All'
-      ? student.reports
-      : student.reports.filter((r) => r.subject === subjectFilter)
+      ? reports
+      : reports.filter((r) => r.subject === subjectFilter)
 
   const totalObtained = visibleReports.reduce(
-    (sum, r) => sum + r.marksObtained,
+    (sum, r) => sum + Number(r.marks_obtained),
     0
   )
-  const totalMax = visibleReports.reduce((sum, r) => sum + r.maxMarks, 0)
+  const totalMax = visibleReports.reduce(
+    (sum, r) => sum + Number(r.max_marks),
+    0
+  )
   const overallPct =
     totalMax > 0 ? Math.round((totalObtained / totalMax) * 100) : 0
 
   return (
     <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8">
-      {/* Student Profile Header */}
       <div className="bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] text-white rounded-2xl p-6 sm:p-8 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <span className="w-12 h-12 rounded-2xl bg-white/15 text-[#F59E0B] flex items-center justify-center shrink-0">
@@ -197,11 +257,11 @@ export default function StudentPortal() {
           </span>
           <div>
             <p className="text-[11px] uppercase tracking-[0.16em] text-[#F59E0B] font-bold">
-              ID: {student.loginId} • Class {student.classLevel} •{' '}
+              ID: {student.login_id} • Class {student.class_level} •{' '}
               {student.board}
             </p>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold">
-              Welcome, {student.fullName}
+              Welcome, {student.full_name}
             </h1>
           </div>
         </div>
@@ -216,7 +276,6 @@ export default function StudentPortal() {
         </button>
       </div>
 
-      {/* Summary Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white border border-blue-900/12 rounded-2xl p-5">
           <p className="text-xs uppercase tracking-wider text-slate-500 font-bold">
@@ -246,7 +305,6 @@ export default function StudentPortal() {
         </div>
       </div>
 
-      {/* Subject Filter & Reports */}
       <div className="bg-white border border-blue-900/12 rounded-2xl p-6 shadow-sm space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-2">
@@ -293,22 +351,24 @@ export default function StudentPortal() {
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
                 {visibleReports.map((r) => {
-                  const pct = Math.round((r.marksObtained / r.maxMarks) * 100)
+                  const pct = Math.round(
+                    (Number(r.marks_obtained) / Number(r.max_marks)) * 100
+                  )
                   return (
                     <tr key={r.id} className="hover:bg-blue-50/30">
                       <td className="py-3.5 px-4 font-bold text-[#1E3A8A]">
-                        {r.testTitle}
+                        {r.test_title}
                       </td>
                       <td className="py-3.5 px-4 font-semibold text-slate-700">
                         {r.subject}
                       </td>
                       <td className="py-3.5 px-4 text-slate-500">
-                        {r.examDate}
+                        {r.exam_date}
                       </td>
                       <td className="py-3.5 px-4">
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 font-bold text-xs">
                           <Award className="w-3.5 h-3.5" aria-hidden="true" />
-                          {r.marksObtained} / {r.maxMarks} ({pct}%)
+                          {r.marks_obtained} / {r.max_marks} ({pct}%)
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-slate-600">
@@ -325,4 +385,3 @@ export default function StudentPortal() {
     </section>
   )
 }
-

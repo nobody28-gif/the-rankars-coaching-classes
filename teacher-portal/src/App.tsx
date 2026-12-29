@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import {
   Check,
   Copy,
@@ -12,17 +12,21 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react'
-import {
-  addExamReport,
-  changeStudentPassword,
-  generateStrongPassword,
-  isTeacherAuthenticated,
-  loadStudents,
-  logoutTeacher,
-  registerStudent,
-  verifyTeacherUsername,
-  type StudentRecord,
-} from './utils/teacherStore'
+import { supabase } from './lib/supabaseClient'
+import { generateStrongPassword } from './utils/teacherStore'
+
+interface StudentRow {
+  id: string
+  auth_user_id: string
+  login_id: string
+  full_name: string
+  class_level: number
+  board: 'CBSE' | 'ICSE' | 'ISC' | 'WB'
+  address: string
+  phone_number: string
+  guardian_number: string
+  report_count?: number
+}
 
 const SUBJECTS_ALL = [
   'Mathematics',
@@ -35,16 +39,19 @@ const SUBJECTS_ALL = [
 ]
 
 export default function App() {
-  const [authed, setAuthed] = useState<boolean>(isTeacherAuthenticated)
-  const [usernameInput, setUsernameInput] = useState('')
+  const [checkingAuth, setCheckingAuth] = useState(true)
+  const [authed, setAuthed] = useState(false)
+  const [usernameInput, setUsernameInput] = useState('bijeta.rankars')
+  const [passwordInput, setPasswordInput] = useState('')
   const [authError, setAuthError] = useState('')
+  const [signingIn, setSigningIn] = useState(false)
 
-  const [students, setStudents] = useState<StudentRecord[]>(loadStudents)
+  const [students, setStudents] = useState<StudentRow[]>([])
   const [activeTab, setActiveTab] = useState<'register' | 'marks' | 'passwords'>(
     'register'
   )
 
-  // Register student form state
+  // Register student form
   const [fullName, setFullName] = useState('')
   const [classLevel, setClassLevel] = useState<number>(8)
   const [board, setBoard] = useState<'CBSE' | 'ICSE' | 'ISC' | 'WB'>('CBSE')
@@ -52,6 +59,7 @@ export default function App() {
   const [phoneNumber, setPhoneNumber] = useState('')
   const [guardianNumber, setGuardianNumber] = useState('')
   const [regError, setRegError] = useState('')
+  const [registering, setRegistering] = useState(false)
   const [generatedCreds, setGeneratedCreds] = useState<{
     loginId: string
     password: string
@@ -60,10 +68,8 @@ export default function App() {
   } | null>(null)
   const [copied, setCopied] = useState(false)
 
-  // Marks uploader state
-  const [selectedStudentId, setSelectedStudentId] = useState<string>(
-    () => loadStudents()[0]?.id || ''
-  )
+  // Marks uploader
+  const [selectedStudentId, setSelectedStudentId] = useState('')
   const [testTitle, setTestTitle] = useState('Test Series 1')
   const [subject, setSubject] = useState('Mathematics')
   const [marksObtained, setMarksObtained] = useState('')
@@ -74,28 +80,97 @@ export default function App() {
   const [remarks, setRemarks] = useState('')
   const [marksSavedMsg, setMarksSavedMsg] = useState('')
 
-  // Manual password reset state
-  const [resetStudentId, setResetStudentId] = useState<string>(
-    () => loadStudents()[0]?.id || ''
-  )
+  // Manual password reset
+  const [resetStudentId, setResetStudentId] = useState('')
   const [newPasswordInput, setNewPasswordInput] = useState('')
   const [resetMsg, setResetMsg] = useState('')
 
-  const handleTeacherLogin = (e: FormEvent) => {
-    e.preventDefault()
-    const res = verifyTeacherUsername(usernameInput)
-    if (!res.ok) {
-      setAuthError(res.message || 'Access denied.')
-      return
+  const fetchStudents = async () => {
+    const { data, error } = await supabase
+      .from('students')
+      .select('*, exam_reports(id)')
+      .order('created_at', { ascending: false })
+
+    if (!error && data) {
+      const formatted: StudentRow[] = data.map((row: Record<string, unknown>) => ({
+        id: String(row.id),
+        auth_user_id: String(row.auth_user_id),
+        login_id: String(row.login_id),
+        full_name: String(row.full_name),
+        class_level: Number(row.class_level),
+        board: row.board as StudentRow['board'],
+        address: String(row.address),
+        phone_number: String(row.phone_number),
+        guardian_number: String(row.guardian_number),
+        report_count: Array.isArray(row.exam_reports)
+          ? row.exam_reports.length
+          : 0,
+      }))
+      setStudents(formatted)
+      if (formatted.length > 0) {
+        setSelectedStudentId((prev) => prev || formatted[0].id)
+        setResetStudentId((prev) => prev || formatted[0].id)
+      }
     }
-    setAuthError('')
-    setAuthed(true)
-    setUsernameInput('')
   }
 
-  const handleLogout = () => {
-    logoutTeacher()
+  const checkSession = async () => {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+
+    if (user && user.app_metadata?.role === 'teacher') {
+      setAuthed(true)
+      await fetchStudents()
+    } else {
+      setAuthed(false)
+    }
+    setCheckingAuth(false)
+  }
+
+  useEffect(() => {
+    void checkSession()
+  }, [])
+
+  const handleTeacherLogin = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!usernameInput.trim() || !passwordInput) {
+      setAuthError('Enter your authorized Teacher Username and Password.')
+      return
+    }
+    setSigningIn(true)
+    setAuthError('')
+
+    try {
+      const email = `${usernameInput.trim().toLowerCase()}@teacher.rankars.internal`
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password: passwordInput,
+      })
+
+      if (error || !data.user) {
+        setAuthError('Invalid Teacher credentials.')
+        return
+      }
+
+      if (data.user.app_metadata?.role !== 'teacher') {
+        await supabase.auth.signOut()
+        setAuthError('Access denied: Teacher role required.')
+        return
+      }
+
+      setPasswordInput('')
+      setAuthed(true)
+      await fetchStudents()
+    } finally {
+      setSigningIn(false)
+    }
+  }
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut()
     setAuthed(false)
+    setStudents([])
   }
 
   const handleRegisterStudent = async (e: FormEvent) => {
@@ -113,29 +188,39 @@ export default function App() {
     }
 
     setRegError('')
-    const { student, plainPassword } = await registerStudent({
-      fullName,
-      classLevel,
-      board,
-      address,
-      phoneNumber,
-      guardianNumber,
-    })
+    setRegistering(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('teacher-admin', {
+        body: {
+          action: 'register-student',
+          fullName,
+          classLevel,
+          board,
+          address,
+          phoneNumber,
+          guardianNumber,
+        },
+      })
 
-    const updated = loadStudents()
-    setStudents(updated)
-    setSelectedStudentId(student.id)
-    setResetStudentId(student.id)
-    setGeneratedCreds({
-      loginId: student.loginId,
-      password: plainPassword,
-      name: student.fullName,
-      phone: student.guardianNumber,
-    })
-    setFullName('')
-    setAddress('')
-    setPhoneNumber('')
-    setGuardianNumber('')
+      if (error || !data?.loginId) {
+        setRegError(error?.message || data?.error || 'Registration failed.')
+        return
+      }
+
+      setGeneratedCreds({
+        loginId: data.loginId,
+        password: data.password,
+        name: fullName.trim(),
+        phone: guardianNumber.trim(),
+      })
+      setFullName('')
+      setAddress('')
+      setPhoneNumber('')
+      setGuardianNumber('')
+      await fetchStudents()
+    } finally {
+      setRegistering(false)
+    }
   }
 
   const handleCopyCreds = () => {
@@ -146,46 +231,76 @@ export default function App() {
     setTimeout(() => setCopied(false), 2000)
   }
 
-  const handleUploadMarks = (e: FormEvent) => {
+  const handleUploadMarks = async (e: FormEvent) => {
     e.preventDefault()
     if (!selectedStudentId) return
     const scored = Number(marksObtained)
     const max = Number(maxMarks)
-    if (Number.isNaN(scored) || Number.isNaN(max) || max <= 0 || scored < 0 || scored > max) {
+    if (
+      Number.isNaN(scored) ||
+      Number.isNaN(max) ||
+      max <= 0 ||
+      scored < 0 ||
+      scored > max
+    ) {
       setMarksSavedMsg('Please enter valid marks (0 to Max Marks).')
       return
     }
 
-    const updated = addExamReport(selectedStudentId, {
-      testTitle: testTitle.trim() || 'Weekly Test',
+    const { error } = await supabase.from('exam_reports').insert({
+      student_id: selectedStudentId,
+      test_title: testTitle.trim() || 'Weekly Test',
       subject,
-      marksObtained: scored,
-      maxMarks: max,
-      examDate,
+      marks_obtained: scored,
+      max_marks: max,
+      exam_date: examDate,
       remarks: remarks.trim(),
     })
-    setStudents(updated)
+
+    if (error) {
+      setMarksSavedMsg(`Error: ${error.message}`)
+      return
+    }
+
     setMarksObtained('')
     setRemarks('')
-    setMarksSavedMsg('Marks & exam report uploaded securely!')
+    setMarksSavedMsg('Marks & exam report uploaded to Supabase!')
+    await fetchStudents()
     setTimeout(() => setMarksSavedMsg(''), 3000)
   }
 
   const handleManualPasswordReset = async (e: FormEvent) => {
     e.preventDefault()
-    if (!resetStudentId || newPasswordInput.trim().length < 6) {
-      setResetMsg('Enter a strong password (minimum 6 characters).')
+    const target = students.find((s) => s.id === resetStudentId)
+    if (!target || newPasswordInput.trim().length < 6) {
+      setResetMsg('Select a student and enter a password (min 6 chars).')
       return
     }
-    const ok = await changeStudentPassword(
-      resetStudentId,
-      newPasswordInput.trim()
-    )
-    if (ok) {
-      setStudents(loadStudents())
-      setResetMsg(`Password updated securely to: ${newPasswordInput.trim()}`)
-      setNewPasswordInput('')
+
+    const { data, error } = await supabase.functions.invoke('teacher-admin', {
+      body: {
+        action: 'reset-password',
+        studentId: target.id,
+        authUserId: target.auth_user_id,
+        newPassword: newPasswordInput.trim(),
+      },
+    })
+
+    if (error || !data?.success) {
+      setResetMsg(error?.message || data?.error || 'Password reset failed.')
+      return
     }
+
+    setResetMsg(`Password updated securely to: ${newPasswordInput.trim()}`)
+    setNewPasswordInput('')
+  }
+
+  if (checkingAuth) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-200 flex items-center justify-center text-sm font-semibold">
+        Verifying Teacher Session...
+      </div>
+    )
   }
 
   if (!authed) {
@@ -203,8 +318,7 @@ export default function App() {
               The Rankars Coaching Classes
             </h1>
             <p className="text-xs text-slate-400">
-              Restricted access. Enter your authorized Teacher Username to
-              register students, generate fixed IDs/passwords, and upload marks.
+              Secured by Supabase Auth &amp; Postgres Row-Level Security.
             </p>
           </div>
 
@@ -225,7 +339,27 @@ export default function App() {
                   setUsernameInput(e.target.value)
                   if (authError) setAuthError('')
                 }}
-                placeholder="Enter authorized teacher username"
+                className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="teacher-password"
+                className="block text-xs uppercase tracking-wider font-semibold text-slate-300 mb-1.5"
+              >
+                Teacher Password
+              </label>
+              <input
+                id="teacher-password"
+                type="password"
+                autoComplete="current-password"
+                value={passwordInput}
+                onChange={(e) => {
+                  setPasswordInput(e.target.value)
+                  if (authError) setAuthError('')
+                }}
+                placeholder="Enter teacher password"
                 className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50"
               />
             </div>
@@ -239,18 +373,18 @@ export default function App() {
 
             <button
               type="submit"
-              className="w-full py-3.5 rounded-xl bg-amber-500 text-slate-950 text-sm font-bold hover:bg-amber-400 transition-colors cursor-pointer"
+              disabled={signingIn}
+              className="w-full py-3.5 rounded-xl bg-amber-500 text-slate-950 text-sm font-bold hover:bg-amber-400 transition-colors cursor-pointer disabled:opacity-60"
             >
-              Verify &amp; Enter Teacher Portal
+              {signingIn ? 'Signing In...' : 'Verify & Enter Teacher Portal'}
             </button>
           </form>
 
           <div className="text-[11px] text-slate-400 bg-slate-950/70 border border-slate-800 rounded-xl p-3 flex items-start gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              Protected against brute-force attempts (5-attempt lockout).
-              Production multi-device RLS schema included in{' '}
-              <code>supabase/schema.sql</code>.
+              Server-enforced JWT + Edge Function verification. Student accounts
+              cannot access any teacher endpoints.
             </span>
           </div>
         </div>
@@ -260,12 +394,11 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      {/* Top Bar */}
       <header className="bg-slate-900 border-b border-slate-800 px-4 sm:px-8 py-4">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <p className="text-[11px] uppercase tracking-[0.18em] text-amber-400 font-bold">
-              Teacher Automation Console
+              Supabase Protected Teacher Console
             </p>
             <h1 className="text-xl font-bold text-white">
               The Rankars Coaching Classes — Student &amp; Marks Manager
@@ -281,14 +414,13 @@ export default function App() {
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Lock &amp; Exit</span>
+              <span>Sign Out</span>
             </button>
           </div>
         </div>
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-8 py-8 space-y-8">
-        {/* Navigation Tabs */}
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -330,7 +462,6 @@ export default function App() {
           </button>
         </div>
 
-        {/* TAB 1: Register Student */}
         {activeTab === 'register' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <form
@@ -442,13 +573,15 @@ export default function App() {
 
               <button
                 type="submit"
-                className="w-full py-3 rounded-xl bg-amber-500 text-slate-950 text-sm font-bold hover:bg-amber-400 transition-colors cursor-pointer"
+                disabled={registering}
+                className="w-full py-3 rounded-xl bg-amber-500 text-slate-950 text-sm font-bold hover:bg-amber-400 transition-colors cursor-pointer disabled:opacity-60"
               >
-                Register &amp; Generate Fixed ID + Password
+                {registering
+                  ? 'Creating Isolated Auth Account...'
+                  : 'Register & Generate Fixed ID + Password'}
               </button>
             </form>
 
-            {/* Generated Credentials Card */}
             <div className="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
               <h2 className="text-lg font-bold text-white">
                 Generated Student Credentials
@@ -500,7 +633,7 @@ export default function App() {
 
                     <a
                       href={`https://wa.me/91${generatedCreds.phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(
-                        `Hello, here are the private Student Portal login details for ${generatedCreds.name}:\nLogin ID: ${generatedCreds.loginId}\nPassword: ${generatedCreds.password}`
+                        `Hello, here are the private Student Portal login details for ${generatedCreds.name}:\nPortal: https://nobody28-gif.github.io/the-rankars-coaching-classes/#/student-portal\nLogin ID: ${generatedCreds.loginId}\nPassword: ${generatedCreds.password}`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -513,16 +646,14 @@ export default function App() {
                 </div>
               ) : (
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Register a student on the left to automatically generate a
-                  unique fixed Login ID and a cryptographically random password.
-                  Passwords are stored as salted SHA-256 hashes.
+                  Register a student on the left to create an isolated Supabase
+                  Auth account with a fixed Login ID and strong random password.
                 </p>
               )}
             </div>
           </div>
         )}
 
-        {/* TAB 2: Upload Marks */}
         {activeTab === 'marks' && (
           <form
             onSubmit={handleUploadMarks}
@@ -550,7 +681,7 @@ export default function App() {
                     >
                       {students.map((s) => (
                         <option key={s.id} value={s.id}>
-                          {s.fullName} ({s.loginId} • Class {s.classLevel})
+                          {s.full_name} ({s.login_id} • Class {s.class_level})
                         </option>
                       ))}
                     </select>
@@ -655,7 +786,6 @@ export default function App() {
           </form>
         )}
 
-        {/* TAB 3: Manual Password Change */}
         {activeTab === 'passwords' && (
           <form
             onSubmit={handleManualPasswordReset}
@@ -681,7 +811,7 @@ export default function App() {
                   >
                     {students.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.fullName} ({s.loginId})
+                        {s.full_name} ({s.login_id})
                       </option>
                     ))}
                   </select>
@@ -728,7 +858,6 @@ export default function App() {
           </form>
         )}
 
-        {/* Registered Students Directory */}
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
           <div className="flex items-center gap-2">
             <Users className="w-5 h-5 text-amber-400" aria-hidden="true" />
@@ -757,19 +886,19 @@ export default function App() {
                   {students.map((s) => (
                     <tr key={s.id} className="hover:bg-slate-800/30">
                       <td className="py-3 px-3 font-mono text-amber-400 font-bold">
-                        {s.loginId}
+                        {s.login_id}
                       </td>
                       <td className="py-3 px-3 font-semibold text-white">
-                        {s.fullName}
+                        {s.full_name}
                       </td>
                       <td className="py-3 px-3 text-slate-300">
-                        Class {s.classLevel} • {s.board}
+                        Class {s.class_level} • {s.board}
                       </td>
                       <td className="py-3 px-3 text-slate-400">
-                        {s.phoneNumber} / {s.guardianNumber}
+                        {s.phone_number} / {s.guardian_number}
                       </td>
                       <td className="py-3 px-3 font-semibold text-emerald-400">
-                        {s.reports.length} uploaded
+                        {s.report_count ?? 0} uploaded
                       </td>
                     </tr>
                   ))}
@@ -782,4 +911,3 @@ export default function App() {
     </div>
   )
 }
-
