@@ -314,6 +314,14 @@ export default function DemoBooking() {
                 <div>
                   <p className="font-bold text-[#1E3A8A]">Center Location</p>
                   <p>{COACHING_CONFIG.locationArea}</p>
+                  <a
+                    href={COACHING_CONFIG.googleMapsDirectUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block mt-1 text-xs font-bold text-[#2563EB] hover:underline"
+                  >
+                    Open Directions in Google Maps →
+                  </a>
                 </div>
               </div>
               <div className="flex items-start gap-3">

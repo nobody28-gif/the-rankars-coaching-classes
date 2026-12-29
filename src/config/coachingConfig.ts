@@ -9,10 +9,13 @@ export const COACHING_CONFIG = {
   telHref: 'tel:+918820005297',
   whatsappNumber: '918820005297',
   whatsappBaseUrl: 'https://wa.me/918820005297',
-  locationArea: '[Insert Locality/Area in West Bengal]',
+  locationArea:
+    "GUPTA'S, 1817 Naskarhatt Madhyampara, Loknath Place, Plot No 40, Kolkata - 700039",
   email: '[admissions@therankarscoaching.in]',
   googleMapEmbedUrl:
-    'https://maps.google.com/maps?q=West%20Bengal%2C%20India&t=&z=7&ie=UTF8&iwloc=&output=embed',
+    'https://maps.google.com/maps?q=GUPTA%27S%201817%20Naskarhatt%20Madhyampara%20loknath%20place%20plot%20no%2040%20kolkata%20700039&t=&z=16&ie=UTF8&iwloc=&output=embed',
+  googleMapsDirectUrl:
+    'https://www.google.com/maps/search/?api=1&query=GUPTA%27S%201817%20Naskarhatt%20Madhyampara%20loknath%20place%20plot%20no%2040%20kolkata%20700039',
 }
 
 export function buildWhatsAppUrl(message: string): string {
