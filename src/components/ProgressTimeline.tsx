@@ -5,6 +5,7 @@ import {
   MessageSquareText,
   Sparkles,
   ArrowRight,
+  ShieldCheck,
 } from 'lucide-react'
 
 const TIMELINE_STEPS = [
@@ -42,29 +43,31 @@ export default function ProgressTimeline() {
   return (
     <section
       aria-labelledby="progress-timeline-title"
-      className="bg-[#F0F9FF] py-16 sm:py-20 border-b border-blue-900/10"
+      className="relative bg-gradient-to-br from-[#1E3A8A] via-[#1E3A8A] to-[#172554] text-white py-16 sm:py-24 overflow-hidden"
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <p className="text-xs uppercase tracking-[0.18em] text-[#2563EB] font-bold mb-2">
+      <div
+        className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10"
+      >
+        <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-14">
+          <p className="text-xs uppercase tracking-[0.2em] text-[#F59E0B] font-bold mb-2">
             Transparent Monitoring
           </p>
           <h2
             id="progress-timeline-title"
-            className="font-display text-2xl sm:text-4xl font-bold text-[#1E3A8A] tracking-tight"
+            className="font-display text-3xl sm:text-4xl font-extrabold text-white tracking-tight"
           >
             How Our Daily Progress Tracking Works
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 mt-2.5">
-            A simple 4-step cycle so parents stay informed and students never
-            fall behind.
+          <p className="text-sm sm:text-base text-sky-100 mt-3 leading-relaxed">
+            A clear 4-step weekly cycle so parents stay informed and students
+            never fall behind.
           </p>
         </div>
 
         <div className="relative">
           {/* Desktop Horizontal Connecting Line */}
           <div
-            className="hidden md:block absolute top-10 left-[12%] right-[12%] h-[2px] bg-blue-200"
+            className="hidden md:block absolute top-10 left-[12%] right-[12%] h-[2px] bg-white/20"
             aria-hidden="true"
           />
 
@@ -78,28 +81,28 @@ export default function ProgressTimeline() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.2 }}
                   transition={{ duration: 0.4, delay: idx * 0.08 }}
-                  className="relative bg-white border border-blue-900/12 rounded-2xl p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-[#2563EB]/35 transition-all flex flex-col items-start md:items-center md:text-center"
+                  className="relative bg-white/8 backdrop-blur-sm border border-white/15 rounded-2xl p-6 hover:bg-white/12 hover:-translate-y-1 transition-all flex flex-col items-start md:items-center md:text-center"
                 >
                   {/* Step Circle */}
-                  <div className="relative z-10 flex items-center gap-3 md:flex-col md:gap-2 mb-4">
-                    <span className="w-12 h-12 rounded-2xl bg-[#1E3A8A] text-[#F59E0B] flex items-center justify-center shadow-sm">
+                  <div className="relative z-10 flex items-center gap-3 md:flex-col md:gap-2.5 mb-4">
+                    <span className="w-12 h-12 rounded-2xl bg-[#F59E0B] text-slate-950 flex items-center justify-center shadow-md">
                       <Icon className="w-5 h-5" aria-hidden="true" />
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold tracking-wider">
+                    <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-[#F59E0B] text-[11px] font-bold tracking-wider">
                       STEP {item.step}
                     </span>
                   </div>
 
-                  <h3 className="font-display text-lg font-bold text-[#1E3A8A]">
+                  <h3 className="font-display text-lg font-bold text-white">
                     {item.title}
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-sky-100/90 mt-2 leading-relaxed">
                     {item.description}
                   </p>
 
                   {idx < TIMELINE_STEPS.length - 1 && (
                     <ArrowRight
-                      className="hidden md:block absolute -right-4 top-10 z-20 w-4 h-4 text-[#2563EB] bg-[#F0F9FF] rounded-full"
+                      className="hidden md:block absolute -right-4 top-10 z-20 w-4 h-4 text-[#F59E0B] bg-[#1E3A8A] rounded-full"
                       aria-hidden="true"
                     />
                   )}
@@ -108,8 +111,21 @@ export default function ProgressTimeline() {
             })}
           </div>
         </div>
+
+        {/* Bottom Assurance Strip */}
+        <div className="mt-10 flex justify-center">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm text-sky-100 font-medium">
+            <ShieldCheck
+              className="w-4 h-4 text-[#F59E0B] shrink-0"
+              aria-hidden="true"
+            />
+            <span>
+              Honest weekly feedback &amp; extra revision classes before every
+              school exam
+            </span>
+          </div>
+        </div>
       </div>
     </section>
   )
 }
-

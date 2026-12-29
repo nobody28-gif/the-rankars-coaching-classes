@@ -74,7 +74,7 @@ export default function MockTestsSection() {
   return (
     <section
       id="mock-papers"
-      className="bg-[#F0F9FF] border-t border-blue-900/10 py-16 sm:py-24"
+      className="bg-white border-y border-blue-900/10 py-16 sm:py-24"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}

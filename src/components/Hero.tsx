@@ -129,19 +129,26 @@ export default function Hero({ onOpenCallback, hasRequestedDemo }: HeroProps) {
             initial={{ opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-5"
+            className="lg:col-span-5 relative"
           >
-            <div className="bg-white text-slate-900 rounded-2xl p-6 sm:p-8 shadow-2xl border border-blue-100 space-y-5">
+            <div
+              className="absolute -inset-1 rounded-3xl bg-gradient-to-br from-[#F59E0B]/40 via-sky-300/20 to-white/10 blur-sm pointer-events-none"
+              aria-hidden="true"
+            />
+            <div className="relative bg-white text-slate-900 rounded-2xl p-6 sm:p-8 shadow-2xl border border-blue-100 space-y-5">
               <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.14em] text-[#2563EB] font-bold">
-                    Admissions Open
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#2563EB] font-bold">
+                    Admissions Open • 2026–27
                   </p>
-                  <h2 className="font-display text-xl sm:text-2xl font-bold text-[#1E3A8A] mt-0.5">
+                  <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#1E3A8A] mt-0.5">
                     Classes 1st – 10th
                   </h2>
+                  <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                    Naskarhatt Madhyampara, Kolkata
+                  </p>
                 </div>
-                <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold shrink-0">
+                <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold shrink-0">
                   Free Demo
                 </span>
               </div>

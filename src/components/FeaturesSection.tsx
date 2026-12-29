@@ -102,7 +102,7 @@ export default function FeaturesSection() {
   return (
     <section
       id="features"
-      className="bg-white border-y border-blue-900/10 py-16 sm:py-24"
+      className="bg-[#F0F9FF] py-16 sm:py-24"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl mb-10 sm:mb-12">
@@ -134,7 +134,7 @@ export default function FeaturesSection() {
                 className={`${feature.span} rounded-2xl p-6 transition-all flex flex-col justify-between ${
                   isFeatured
                     ? 'bg-gradient-to-br from-[#1E3A8A] to-[#2563EB] text-white shadow-md'
-                    : 'bg-[#F0F9FF]/70 border border-blue-900/10 hover:bg-white hover:border-[#2563EB]/35 hover:shadow-md'
+                    : 'bg-white border border-blue-900/12 hover:border-[#2563EB]/40 hover:shadow-md'
                 }`}
               >
                 <div className="space-y-3.5">
