@@ -18,6 +18,7 @@ create table if not exists public.students (
   address text not null,
   phone_number text not null,
   guardian_number text not null,
+  can_message_teacher boolean not null default false,
   password_updated_at timestamptz not null default now(),
   created_at timestamptz not null default now()
 );
@@ -168,10 +169,11 @@ create policy "Student can read ONLY own student_documents"
     )
   );
 
--- 6. Private / Anonymous Teacher-to-Student Messages
+-- 6. Private / Anonymous Teacher-to-Student & Student-to-Teacher Messages
 create table if not exists public.student_messages (
   id uuid primary key default gen_random_uuid(),
   student_id uuid not null references public.students(id) on delete cascade,
+  direction text not null default 'teacher_to_student' check (direction in ('teacher_to_student', 'student_to_teacher')),
   sender_label text not null default 'Anonymous Notice',
   subject text not null,
   message text not null,
@@ -218,5 +220,19 @@ create policy "Student can mark own student_messages read"
       select 1 from public.students s
       where s.id = student_messages.student_id
         and s.auth_user_id = (select auth.uid())
+    )
+  );
+
+create policy "Student can send message to teacher only when allowed"
+  on public.student_messages
+  for insert
+  to authenticated
+  with check (
+    direction = 'student_to_teacher'
+    and exists (
+      select 1 from public.students s
+      where s.id = student_messages.student_id
+        and s.auth_user_id = (select auth.uid())
+        and s.can_message_teacher = true
     )
   );

@@ -45,6 +45,7 @@ interface StudentDocRow {
 
 interface StudentMessageRow {
   id: string
+  direction: 'teacher_to_student' | 'student_to_teacher'
   sender_label: string
   subject: string
   message: string
@@ -58,6 +59,7 @@ interface StudentProfile {
   full_name: string
   class_level: number
   board: 'CBSE' | 'ICSE' | 'ISC' | 'WB'
+  can_message_teacher: boolean
 }
 
 export default function StudentPortal() {
@@ -78,6 +80,12 @@ export default function StudentPortal() {
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  // Student-to-teacher message form
+  const [replySubject, setReplySubject] = useState('')
+  const [replyBody, setReplyBody] = useState('')
+  const [replySending, setReplySending] = useState(false)
+  const [replyStatus, setReplyStatus] = useState('')
+
   const loadAuthenticatedStudentData = async () => {
     const {
       data: { user },
@@ -95,7 +103,7 @@ export default function StudentPortal() {
 
     const { data: profile, error: profileErr } = await supabase
       .from('students')
-      .select('id, login_id, full_name, class_level, board')
+      .select('id, login_id, full_name, class_level, board, can_message_teacher')
       .eq('auth_user_id', user.id)
       .maybeSingle()
 
@@ -136,7 +144,7 @@ export default function StudentPortal() {
         .order('created_at', { ascending: false }),
       supabase
         .from('student_messages')
-        .select('id, sender_label, subject, message, is_read, created_at')
+        .select('id, direction, sender_label, subject, message, is_read, created_at')
         .eq('student_id', profile.id)
         .order('created_at', { ascending: false }),
     ])
@@ -204,6 +212,39 @@ export default function StudentPortal() {
       setMessages((prev) =>
         prev.map((m) => (m.id === msgId ? { ...m, is_read: true } : m))
       )
+    }
+  }
+
+  const handleSendToTeacher = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!student || !student.can_message_teacher) return
+    if (!replySubject.trim() || !replyBody.trim()) {
+      setReplyStatus('Please enter both subject and message.')
+      return
+    }
+    setReplySending(true)
+    setReplyStatus('')
+    try {
+      const { error: insertErr } = await supabase
+        .from('student_messages')
+        .insert({
+          student_id: student.id,
+          direction: 'student_to_teacher',
+          sender_label: `${student.full_name} (${student.login_id})`,
+          subject: replySubject.trim(),
+          message: replyBody.trim(),
+        })
+      if (insertErr) {
+        setReplyStatus(`Unable to send: ${insertErr.message}`)
+        return
+      }
+      setReplySubject('')
+      setReplyBody('')
+      setReplyStatus('Message sent to Teacher!')
+      await loadAuthenticatedStudentData()
+      setTimeout(() => setReplyStatus(''), 3000)
+    } finally {
+      setReplySending(false)
     }
   }
 
@@ -473,8 +514,14 @@ export default function StudentPortal() {
           <MessageSquare className="w-4 h-4" aria-hidden="true" />
           <span>
             Messages (
-            {messages.filter((m) => !m.is_read).length > 0
-              ? `${messages.filter((m) => !m.is_read).length} new`
+            {messages.filter(
+              (m) => m.direction === 'teacher_to_student' && !m.is_read
+            ).length > 0
+              ? `${
+                  messages.filter(
+                    (m) => m.direction === 'teacher_to_student' && !m.is_read
+                  ).length
+                } new`
               : messages.length}
             )
           </span>
@@ -669,55 +716,123 @@ export default function StudentPortal() {
         </div>
       )}
 
-      {/* TAB 4: Private / Anonymous Messages */}
+      {/* TAB 4: Private / Anonymous Messages & Student-to-Teacher */}
       {portalTab === 'messages' && (
-        <div className="bg-white border border-blue-900/12 rounded-2xl p-6 shadow-sm space-y-5">
-          <h2 className="font-display text-xl font-bold text-[#1E3A8A]">
-            Private Notices &amp; Mentor Messages
-          </h2>
+        <div className="space-y-6">
+          <div className="bg-white border border-blue-900/12 rounded-2xl p-6 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-xl font-bold text-[#1E3A8A]">
+                Message Teacher
+              </h2>
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-bold ${
+                  student.can_message_teacher
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {student.can_message_teacher
+                  ? 'Allowed by Teacher'
+                  : 'Restricted by Teacher'}
+              </span>
+            </div>
 
-          {messages.length === 0 ? (
-            <div className="py-12 text-center text-slate-500 text-sm">
-              No private messages yet.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {messages.map((m) => (
-                <article
-                  key={m.id}
-                  className={`rounded-2xl p-5 border space-y-2 ${
-                    m.is_read
-                      ? 'bg-[#F0F9FF]/50 border-blue-900/10'
-                      : 'bg-amber-50/60 border-amber-300'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#1E3A8A] text-[#F59E0B] text-[10px] font-bold uppercase tracking-wider">
-                      {m.sender_label}
-                    </span>
-                    <span className="text-xs text-slate-500">
-                      {m.created_at.split('T')[0]}
-                    </span>
-                  </div>
-                  <h3 className="font-display text-lg font-bold text-[#1E3A8A]">
-                    {m.subject}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                    {m.message}
+            {student.can_message_teacher ? (
+              <form onSubmit={handleSendToTeacher} className="space-y-3">
+                <input
+                  type="text"
+                  value={replySubject}
+                  onChange={(e) => setReplySubject(e.target.value)}
+                  placeholder="Subject (e.g. Doubt in Quadratic Equations)"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F0F9FF]/60 border border-blue-900/15 text-sm text-slate-900"
+                />
+                <textarea
+                  rows={3}
+                  value={replyBody}
+                  onChange={(e) => setReplyBody(e.target.value)}
+                  placeholder="Write your message to the teacher..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F0F9FF]/60 border border-blue-900/15 text-sm text-slate-900"
+                />
+                {replyStatus && (
+                  <p className="text-xs font-bold text-emerald-700">
+                    {replyStatus}
                   </p>
-                  {!m.is_read && (
-                    <button
-                      type="button"
-                      onClick={() => handleMarkMessageRead(m.id)}
-                      className="mt-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-colors cursor-pointer"
+                )}
+                <button
+                  type="submit"
+                  disabled={replySending}
+                  className="px-5 py-2.5 rounded-xl bg-[#1E3A8A] text-white text-xs font-bold hover:bg-[#2563EB] transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {replySending ? 'Sending...' : 'Send Message to Teacher'}
+                </button>
+              </form>
+            ) : (
+              <p className="text-xs sm:text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-4">
+                Sending messages to the teacher is currently turned off for your
+                ID. Your teacher can allow it anytime from the Teacher Portal.
+              </p>
+            )}
+          </div>
+
+          <div className="bg-white border border-blue-900/12 rounded-2xl p-6 shadow-sm space-y-5">
+            <h2 className="font-display text-xl font-bold text-[#1E3A8A]">
+              Private Notices &amp; Message History
+            </h2>
+
+            {messages.length === 0 ? (
+              <div className="py-12 text-center text-slate-500 text-sm">
+                No private messages yet.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {messages.map((m) => {
+                  const fromStudent = m.direction === 'student_to_teacher'
+                  return (
+                    <article
+                      key={m.id}
+                      className={`rounded-2xl p-5 border space-y-2 ${
+                        fromStudent
+                          ? 'bg-blue-50/60 border-blue-200'
+                          : m.is_read
+                            ? 'bg-[#F0F9FF]/50 border-blue-900/10'
+                            : 'bg-amber-50/60 border-amber-300'
+                      }`}
                     >
-                      Mark as Read ✓
-                    </button>
-                  )}
-                </article>
-              ))}
-            </div>
-          )}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                            fromStudent
+                              ? 'bg-blue-700 text-white'
+                              : 'bg-[#1E3A8A] text-[#F59E0B]'
+                          }`}
+                        >
+                          {fromStudent ? 'Sent by You to Teacher' : m.sender_label}
+                        </span>
+                        <span className="text-xs text-slate-500">
+                          {m.created_at.split('T')[0]}
+                        </span>
+                      </div>
+                      <h3 className="font-display text-lg font-bold text-[#1E3A8A]">
+                        {m.subject}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                        {m.message}
+                      </p>
+                      {!fromStudent && !m.is_read && (
+                        <button
+                          type="button"
+                          onClick={() => handleMarkMessageRead(m.id)}
+                          className="mt-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-colors cursor-pointer"
+                        >
+                          Mark as Read ✓
+                        </button>
+                      )}
+                    </article>
+                  )
+                })}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </section>
